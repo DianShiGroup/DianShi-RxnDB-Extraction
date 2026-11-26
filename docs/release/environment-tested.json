@@ -1,0 +1,31 @@
+{
+  "purpose": "Release verification environment, not historical production environment",
+  "prepared_on": "2026-11-26",
+  "python": "3.11.6",
+  "implementation": "CPython",
+  "platform": "Linux-5.10.25-nvidia-gpu-x86_64-with-glibc2.35",
+  "direct_dependencies": {
+    "openai": "2.16.0",
+    "httpx": "0.28.1",
+    "urllib3": "2.6.3",
+    "numpy": "1.26.4",
+    "tqdm": "4.67.3",
+    "rdkit": "2025.9.5",
+    "rxnmapper": "0.4.2",
+    "torch": "2.6.0+cu124",
+    "transformers": "4.52.4",
+    "lxml": "6.0.2",
+    "requests": "2.32.5",
+    "setuptools": "80.10.2",
+    "python-dotenv": "1.2.1"
+  },
+  "additional_observed_versions": {
+    "rxn-insight": "0.1.2",
+    "Pillow": "11.3.0",
+    "joblib": "1.5.3",
+    "scipy": "1.15.3",
+    "pytest": "9.2.0",
+    "setuptools": "80.10.2",
+    "pip": "25.3"
+  }
+}

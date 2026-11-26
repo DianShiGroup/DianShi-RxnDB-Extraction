@@ -12,9 +12,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from src.core import pipeline_config as configuration
-from src.processors.molecule import iupac_converter
-from src.processors.text import text_distiller
+from dianshi_rxndb.core import config as configuration
+from dianshi_rxndb.processors.molecule import structure_resolver
+from dianshi_rxndb.processors.text import reaction_extractor
 
 
 ENVIRONMENT_KEYS = (
@@ -44,8 +44,8 @@ class ReleaseConfigTests(unittest.TestCase):
         config = configuration.PipelineConfig(
             self.write_config({"distill": settings}), base_dir=self.root,
         )
-        with mock.patch.object(text_distiller, "config", config):
-            return text_distiller.get_deepseek_config(model)
+        with mock.patch.object(reaction_extractor, "config", config):
+            return reaction_extractor.get_deepseek_config(model)
 
     def test_defaults_have_no_private_connection_or_credentials(self):
         config = configuration.PipelineConfig(base_dir=self.root)
@@ -98,7 +98,7 @@ class ReleaseConfigTests(unittest.TestCase):
         (self.root / ".local_config.json").write_text(json.dumps({
             "distill": {"api_key": "must-not-be-loaded", "base_url": "https://local.invalid/v1"},
         }), encoding="utf-8")
-        with mock.patch.object(configuration, "__file__", str(self.root / "src/core/pipeline_config.py")):
+        with mock.patch.object(configuration, "__file__", str(self.root / "src/dianshi_rxndb/core/config.py")):
             config = configuration.PipelineConfig(base_dir=self.root)
         self.assertFalse(config.get("distill.api_key"))
         self.assertFalse(config.get("distill.base_url"))
@@ -150,13 +150,13 @@ class ReleaseConfigTests(unittest.TestCase):
             provider = SimpleNamespace(close=mock.AsyncMock())
             extract = mock.AsyncMock(return_value=[])
             with self.subTest(model=model), \
-                    mock.patch.object(text_distiller, "create_deepseek_client", return_value=provider), \
-                    mock.patch.object(text_distiller, "process_section_paragraph", extract), \
-                    mock.patch.object(text_distiller, "print_token_summary"), \
-                    mock.patch.object(text_distiller, "save_token_stats"), \
+                    mock.patch.object(reaction_extractor, "create_deepseek_client", return_value=provider), \
+                    mock.patch.object(reaction_extractor, "process_section_paragraph", extract), \
+                    mock.patch.object(reaction_extractor, "print_token_summary"), \
+                    mock.patch.object(reaction_extractor, "save_token_stats"), \
                     contextlib.redirect_stdout(io.StringIO()), \
-                    mock.patch.object(text_distiller, "setup_logger", return_value=logging.getLogger("release-test")):
-                output = asyncio.run(text_distiller.process_json(
+                    mock.patch.object(reaction_extractor, "setup_logger", return_value=logging.getLogger("release-test")):
+                output = asyncio.run(reaction_extractor.process_json(
                     stage1, self.root / f"run-{index}" / "stage2", model=model,
                     input_dir=self.root,
                 ))
@@ -169,8 +169,8 @@ class ReleaseConfigTests(unittest.TestCase):
         connection = {"model": "custom-model", "base_url": "https://provider.invalid/v1",
                       "api_key": "test-key", "disable_proxy": False}
         for module, config_name, client_name in (
-            (text_distiller, "get_deepseek_config", "create_deepseek_client"),
-            (iupac_converter, "get_deepseek_config_for_iupac", "create_deepseek_client_for_iupac"),
+            (reaction_extractor, "get_deepseek_config", "create_deepseek_client"),
+            (structure_resolver, "get_deepseek_config_for_iupac", "create_deepseek_client_for_iupac"),
         ):
             with self.subTest(module=module.__name__), \
                     mock.patch.object(module, config_name, return_value=connection), \

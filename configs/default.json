@@ -5,13 +5,13 @@
   },
   "distill": {
     "model": "deepseek-v3-0324",
-    "max_concurrent": 16,
-    "global_max_concurrent": 16,
+    "max_concurrent": 4,
+    "global_max_concurrent": 4,
     "enable_token_stats": true,
     "llm_timeout": 120
   },
   "filter": {
-    "max_concurrent": 16
+    "max_concurrent": 4
   },
   "atom_mapping": {
     "use_cpu": true

@@ -9,4 +9,4 @@ See THIRD_PARTY.md for external tools and bundled resource notices.
 This release was prepared from the local dev/check working tree of
 rxn_extraction_pipeline_patent, including uncommitted updates, and then
 adapted for portable configuration and command-line use.
-The source commit and per-file checksums are recorded in provenance.json.
+The source commit and per-file checksums are recorded in docs/release/provenance.json.

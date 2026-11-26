@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dianshi-rxndb-extraction"
-version = "0.1.0"
+version = "0.1.1"
 description = "Context-aware extraction of source-linked organic reaction records from patents"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.13"
 license = {text = "Apache-2.0"}
 dynamic = ["dependencies"]
 
@@ -19,19 +19,22 @@ enrichment = ["rxn-insight>=0.1.2"]
 dev = ["pytest>=7"]
 
 [project.scripts]
-dianshi-extract = "src.core.molecule_extraction_pipeline:main"
-dianshi-extract-batch = "src.core.ablation_batch:main"
+dianshi-extract = "dianshi_rxndb.cli:extract"
+dianshi-extract-batch = "dianshi_rxndb.cli:batch"
+dianshi-check = "dianshi_rxndb.cli:check"
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["src*", "token_stats*"]
+where = ["src"]
+include = ["dianshi_rxndb*"]
 exclude = ["tests*"]
 
 [tool.setuptools.package-data]
-"src.processors.molecule" = ["merged_name_smiles_mapping.json"]
+"dianshi_rxndb.processors.molecule" = ["merged_name_smiles_mapping.json"]
+"dianshi_rxndb.tokenization" = ["tokenizer.json", "tokenizer_config.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]

@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from src.processors.molecule import atom_mapping_processor as mapping
+from dianshi_rxndb.processors.molecule import atom_mapping_processor as mapping
 
 
 class ReleaseDeviceTests(unittest.TestCase):

@@ -1,6 +1,7 @@
 # Direct runtime dependencies. See requirements-tested.txt for verified versions.
 # RXNMapper 0.4.2 imports pkg_resources, supplied by setuptools before version 81.
 setuptools>=68,<81
+python-dotenv>=1,<2
 openai>=1.0,<3
 httpx>=0.27,<1
 urllib3>=2,<3

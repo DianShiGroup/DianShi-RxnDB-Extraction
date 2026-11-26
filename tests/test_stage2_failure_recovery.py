@@ -13,9 +13,9 @@ from unittest import mock
 import httpx
 import openai
 
-from src.processors.text import text_distiller as d
-from src.processors.text.distillation_runner import cached_substep, gather_substeps, trace_scope
-from src.utils.artifact_cache import RunContext, cached_chat, failure, parse_response, runtime
+from dianshi_rxndb.processors.text import reaction_extractor as d
+from dianshi_rxndb.processors.text.extraction_runner import cached_substep, gather_substeps, trace_scope
+from dianshi_rxndb.utils.artifact_cache import RunContext, cached_chat, failure, parse_response, runtime
 
 
 def response(text='[]'):
@@ -157,7 +157,7 @@ class RootCauseTests(unittest.IsolatedAsyncioTestCase):
     async def test_503_waits_and_caches_recovered_response(self):
         create = mock.AsyncMock(side_effect=[status_error(503, {'retry-after': '70'}), response()])
         ctx = RunContext(self.root)
-        with runtime(ctx), mock.patch('src.utils.artifact_cache.asyncio.sleep', new_callable=mock.AsyncMock) as sleep:
+        with runtime(ctx), mock.patch('dianshi_rxndb.utils.artifact_cache.asyncio.sleep', new_callable=mock.AsyncMock) as sleep:
             self.assertEqual(await cached_chat(client(create), {'model': 'offline'}), '[]')
             self.assertEqual(await cached_chat(client(create), {'model': 'offline'}), '[]')
         sleep.assert_awaited_once_with(70.0)
@@ -167,7 +167,7 @@ class RootCauseTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_persistent_503_is_bounded_and_uncached(self):
         create = mock.AsyncMock(side_effect=status_error(503))
-        with runtime(RunContext(self.root)), mock.patch('src.utils.artifact_cache.asyncio.sleep', new_callable=mock.AsyncMock) as sleep:
+        with runtime(RunContext(self.root)), mock.patch('dianshi_rxndb.utils.artifact_cache.asyncio.sleep', new_callable=mock.AsyncMock) as sleep:
             with self.assertRaises(openai.APIStatusError):
                 await cached_chat(client(create), {'model': 'offline'})
         self.assertEqual(create.await_count, 5)
@@ -176,7 +176,7 @@ class RootCauseTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_bad_request_is_not_retried(self):
         create = mock.AsyncMock(side_effect=status_error(400))
-        with runtime(RunContext(self.root)), mock.patch('src.utils.artifact_cache.asyncio.sleep', new_callable=mock.AsyncMock) as sleep:
+        with runtime(RunContext(self.root)), mock.patch('dianshi_rxndb.utils.artifact_cache.asyncio.sleep', new_callable=mock.AsyncMock) as sleep:
             with self.assertRaises(openai.APIStatusError):
                 await cached_chat(client(create), {'model': 'offline'})
         create.assert_awaited_once()

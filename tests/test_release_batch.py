@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from src.core import ablation_batch
+from dianshi_rxndb.core import batch
 
 
 class ReleaseBatchTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class ReleaseBatchTests(unittest.TestCase):
                 writer = csv.DictWriter(stream, fieldnames=["patent_id", "source_file"])
                 writer.writeheader()
                 writer.writerow({"patent_id": "PATENT", "source_file": "PATENT.txt"})
-            rows = ablation_batch.load_patents(manifest, root)
+            rows = batch.load_patents(manifest, root)
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["patent_id"], "PATENT")
 
@@ -33,11 +33,11 @@ class ReleaseBatchTests(unittest.TestCase):
         rows = [{"patent_id": "PATENT", "source_file": "PATENT.txt"}]
         options = {"input_root": str(root), "output_root": str(root / "output"),
                    "experiment": "B0", "python": "python"}
-        with patch.object(ablation_batch, "launch_fingerprint", return_value="test"), \
-             patch.object(ablation_batch, "missing_indices", return_value=[0]), \
-             patch.object(ablation_batch.subprocess, "run",
+        with patch.object(batch, "launch_fingerprint", return_value="test"), \
+             patch.object(batch, "missing_indices", return_value=[0]), \
+             patch.object(batch.subprocess, "run",
                           return_value=SimpleNamespace(stdout="12345\n")) as submit:
-            self.assertEqual(ablation_batch.submit_slurm(
+            self.assertEqual(batch.submit_slurm(
                 rows, ["B0"], options, 2, partition, gpus), 0)
         return [call.args[0] for call in submit.call_args_list]
 

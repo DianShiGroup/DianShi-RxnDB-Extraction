@@ -19,12 +19,12 @@ from types import SimpleNamespace
 from unittest import mock
 
 from rdkit import Chem
-from src.core import ablation_batch as batch
-from src.core.molecule_extraction_pipeline import MoleculeExtractionPipeline, REPO
-from src.processors.molecule import atom_mapping_processor as mapping
-from src.processors.molecule import iupac_converter as converter
-from src.processors.text import data_filter, text_distiller
-from src.utils.artifact_cache import DiskCache, RunContext, cached_chat, read_json, runtime, write_json
+from dianshi_rxndb.core import batch as batch
+from dianshi_rxndb.core.pipeline import ReactionExtractionPipeline, REPO
+from dianshi_rxndb.processors.molecule import atom_mapping_processor as mapping
+from dianshi_rxndb.processors.molecule import structure_resolver as converter
+from dianshi_rxndb.processors.text import record_filter, reaction_extractor
+from dianshi_rxndb.utils.artifact_cache import DiskCache, RunContext, cached_chat, read_json, runtime, write_json
 
 
 class FakeAPI:
@@ -154,11 +154,11 @@ class PipelineTests(unittest.TestCase):
         self.addCleanup(self.stack.close)
         self.stack.enter_context(mock.patch('openai.AsyncOpenAI', FakeAPI))
         self.stack.enter_context(mock.patch.object(converter.subprocess, 'run', fake_opsin))
-        self.stack.enter_context(mock.patch.object(text_distiller, 'ENABLE_TOKEN_STATS', False))
+        self.stack.enter_context(mock.patch.object(reaction_extractor, 'ENABLE_TOKEN_STATS', False))
         self.stack.enter_context(mock.patch.object(mapping, 'BatchedMapper', FakeMapper))
 
     def pipeline(self, variant='B0', **kwargs):
-        return MoleculeExtractionPipeline(
+        return ReactionExtractionPipeline(
             self.input, self.output / variant / 'PATENT' / 'processed', self.config, variant,
             self.output / 'B0' / 'PATENT' / 'processed', self.cache, **kwargs)
 
@@ -277,14 +277,14 @@ class PipelineTests(unittest.TestCase):
         baseline, _ = self.run_pipeline()
         trace_path = baseline.output_dir / 'stage2/PATENT_trace.json'
         original = read_json(trace_path)
-        from src.processors.text import distillation_runner as runner
+        from dianshi_rxndb.processors.text import extraction_runner as runner
         original_identity = runner.identity
         def changed_identity(model=None):
             value = original_identity(model)
             value['implementation'] = 'new-extractor-implementation'
             return value
         with mock.patch.object(runner, 'identity', changed_identity), \
-             mock.patch.object(text_distiller, 'has_section_body', side_effect=AssertionError('Frozen units must not be re-extracted')):
+             mock.patch.object(reaction_extractor, 'has_section_body', side_effect=AssertionError('Frozen units must not be re-extracted')):
             variant, result = self.run_pipeline('A2')
         replay = read_json(variant.output_dir / 'stage2/PATENT_trace.json')
         self.assertEqual(replay['units'], original['units'])
@@ -397,7 +397,7 @@ class PipelineTests(unittest.TestCase):
     def test_a7_can_read_baseline_cache_after_cache_directory_changes(self):
         baseline, _ = self.run_pipeline()
         calls = FakeAPI.calls.copy()
-        variant = MoleculeExtractionPipeline(
+        variant = ReactionExtractionPipeline(
             self.input, self.output / 'A7/PATENT/processed', self.config, 'A7',
             baseline.output_dir, self.root / 'new-cache')
         with contextlib.redirect_stdout(io.StringIO()):
@@ -418,7 +418,7 @@ class PipelineTests(unittest.TestCase):
 
 class CacheTests(unittest.IsolatedAsyncioTestCase):
     async def test_thinking_modes_have_separate_request_caches_without_mutating_input(self):
-        from src.core.pipeline_config import config
+        from dianshi_rxndb.core.config import config
         mode = None
         calls = []
         async def create(**request):
@@ -592,7 +592,7 @@ class MechanismTests(unittest.TestCase):
         self.assertEqual(item['smiles'], 'CC')
 
     def test_a6_rejects_a_duplicate_paid_experiment(self):
-        from src.core.experiments import experiment_id
+        from dianshi_rxndb.core.experiments import experiment_id
         for value in ('A6', '6'):
             with self.assertRaisesRegex(ValueError, 'PubChem'):
                 experiment_id(value)
@@ -642,7 +642,7 @@ class RateLimitTests(unittest.TestCase):
                                  chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
         with tempfile.TemporaryDirectory() as directory:
             context = RunContext(Path(directory))
-            with runtime(context), mock.patch('src.utils.artifact_cache.asyncio.sleep',
+            with runtime(context), mock.patch('dianshi_rxndb.utils.artifact_cache.asyncio.sleep',
                                               new_callable=mock.AsyncMock) as sleep:
                 self.assertEqual(asyncio.run(cached_chat(client, {'model': 'test-model'})), '[]')
                 self.assertEqual(asyncio.run(cached_chat(client, {'model': 'test-model'})), '[]')
@@ -659,7 +659,7 @@ class RateLimitTests(unittest.TestCase):
                                  chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
         with tempfile.TemporaryDirectory() as directory:
             with runtime(RunContext(Path(directory))), \
-                 mock.patch('src.utils.artifact_cache.asyncio.sleep', new_callable=mock.AsyncMock) as sleep:
+                 mock.patch('dianshi_rxndb.utils.artifact_cache.asyncio.sleep', new_callable=mock.AsyncMock) as sleep:
                 with self.assertRaises(openai.RateLimitError):
                     asyncio.run(cached_chat(client, {'model': 'test-model'}))
             self.assertEqual(create.await_count, 5)

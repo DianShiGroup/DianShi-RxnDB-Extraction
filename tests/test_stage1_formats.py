@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.processors.text.markdown_processor import find_patent_source, process_patent_file
+from dianshi_rxndb.processors.text.patent_parser import find_patent_source, process_patent_file
 
 
 class Stage1FormatTests(unittest.TestCase):

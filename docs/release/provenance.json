@@ -1,0 +1,854 @@
+{
+  "source_repository": "rxn_extraction_pipeline_patent",
+  "branch": "dev/check",
+  "base_commit": "6e0e4e66b6c47cf690f81f0706ede90533f80a8f",
+  "source_kind": "local dev/check working-tree snapshot including uncommitted changes",
+  "date": "2026-11-26",
+  "remote_check_required": false,
+  "files": {
+    "dtds/2002 u-suppub.dtd": {
+      "source_sha256": "7ac8f2004bc8c215df3bb7ca33a179cce34c5d21367cd4fe9452c15d959c71f9",
+      "source_status": "committed",
+      "release_sha256": "7ac8f2004bc8c215df3bb7ca33a179cce34c5d21367cd4fe9452c15d959c71f9",
+      "adapted_for_release": false
+    },
+    "dtds/R-ADDVAL.DTD": {
+      "source_sha256": "aa31403208aceb2e6d3b47cbf10187e619aa8d0f1defe5f725da7bfe0da3cb22",
+      "source_status": "committed",
+      "release_sha256": "aa31403208aceb2e6d3b47cbf10187e619aa8d0f1defe5f725da7bfe0da3cb22",
+      "adapted_for_release": false
+    },
+    "dtds/RTIS-u-bibdat.dtd": {
+      "source_sha256": "390203e5f791816fbbae8d99bc9adef712c8c32a85084ddd3f7f7095a20edfcb",
+      "source_status": "committed",
+      "release_sha256": "390203e5f791816fbbae8d99bc9adef712c8c32a85084ddd3f7f7095a20edfcb",
+      "adapted_for_release": false
+    },
+    "dtds/ST32-US-Grant-025xml.dtd": {
+      "source_sha256": "55a25a0d96ba6e02ef7c4579af03090e79998e3253c623354540678f7c598301",
+      "source_status": "committed",
+      "release_sha256": "55a25a0d96ba6e02ef7c4579af03090e79998e3253c623354540678f7c598301",
+      "adapted_for_release": false
+    },
+    "dtds/ST32-US-Grant-025xml.ent": {
+      "source_sha256": "a5fb3c9f2b700508f3878288d50413c88531cf61d3e1a99f3483b1d3a19eb73a",
+      "source_status": "committed",
+      "release_sha256": "a5fb3c9f2b700508f3878288d50413c88531cf61d3e1a99f3483b1d3a19eb73a",
+      "adapted_for_release": false
+    },
+    "dtds/pap-v14-2000-11-01.dtd": {
+      "source_sha256": "9b1ee33552634123466a0d6a3137ef764a51ed5d8e9f680dbd7f09ab840bc14c",
+      "source_status": "committed",
+      "release_sha256": "9b1ee33552634123466a0d6a3137ef764a51ed5d8e9f680dbd7f09ab840bc14c",
+      "adapted_for_release": false
+    },
+    "dtds/pap-v15-2001-01-31.dtd": {
+      "source_sha256": "78bc19fd20581f2132aa4ed43817660ca2fc611c093909743fcdbe7088036227",
+      "source_status": "committed",
+      "release_sha256": "78bc19fd20581f2132aa4ed43817660ca2fc611c093909743fcdbe7088036227",
+      "adapted_for_release": false
+    },
+    "dtds/pap-v16-2002-01-01.dtd": {
+      "source_sha256": "0cdcb98dd4f0214a1717a152d386a247d52fe670dd108396055f0fa039f0ebec",
+      "source_status": "committed",
+      "release_sha256": "0cdcb98dd4f0214a1717a152d386a247d52fe670dd108396055f0fa039f0ebec",
+      "adapted_for_release": false
+    },
+    "dtds/pap-v16-2002-01-01.ent": {
+      "source_sha256": "0acd703d4d4088a7075355633420fbae9378ae78d41d93628dbb939acd2ea099",
+      "source_status": "committed",
+      "release_sha256": "0acd703d4d4088a7075355633420fbae9378ae78d41d93628dbb939acd2ea099",
+      "adapted_for_release": false
+    },
+    "dtds/shared/CALSxml.dtd": {
+      "source_sha256": "8428150588a23599cf52626f3599091ce0c173e323c5800d016dd7d11fc876cc",
+      "source_status": "committed",
+      "release_sha256": "8428150588a23599cf52626f3599091ce0c173e323c5800d016dd7d11fc876cc",
+      "adapted_for_release": false
+    },
+    "dtds/shared/mathml.dtd": {
+      "source_sha256": "46e87e0d5badf88050054017f9a1d7dca4cb73a38742523c7f678a52bd2bc82c",
+      "source_status": "committed",
+      "release_sha256": "46e87e0d5badf88050054017f9a1d7dca4cb73a38742523c7f678a52bd2bc82c",
+      "adapted_for_release": false
+    },
+    "dtds/shared/patent-header.dtd": {
+      "source_sha256": "5b3948caa6579d30ba7967f0e320e46b4e88fcdd795ff86550728a0fab162ce7",
+      "source_status": "committed",
+      "release_sha256": "5b3948caa6579d30ba7967f0e320e46b4e88fcdd795ff86550728a0fab162ce7",
+      "adapted_for_release": false
+    },
+    "dtds/shared/u-bibdat.dtd": {
+      "source_sha256": "c4fcd4f14154e05875946ee7c21ba877cc1d2337c94670e041e955d604dbbdab",
+      "source_status": "committed",
+      "release_sha256": "c4fcd4f14154e05875946ee7c21ba877cc1d2337c94670e041e955d604dbbdab",
+      "adapted_for_release": false
+    },
+    "dtds/shared/u-specif.dtd": {
+      "source_sha256": "757067edf9275c4ada44a9f61a5cda5a745197899691cbd8acb769f5a28a148c",
+      "source_status": "committed",
+      "release_sha256": "757067edf9275c4ada44a9f61a5cda5a745197899691cbd8acb769f5a28a148c",
+      "adapted_for_release": false
+    },
+    "dtds/shared/xml.dcl": {
+      "source_sha256": "eced8d5b0573fd85d51f95ff71ceaa266f91aea68ca71f0246274a0f21e71a78",
+      "source_status": "committed",
+      "release_sha256": "eced8d5b0573fd85d51f95ff71ceaa266f91aea68ca71f0246274a0f21e71a78",
+      "adapted_for_release": false
+    },
+    "dtds/u-suppub-2001.dtd": {
+      "source_sha256": "d9f8c226d0d406850c93e035ee126815171e3886d63472b13a99dfd4677ea180",
+      "source_status": "committed",
+      "release_sha256": "d9f8c226d0d406850c93e035ee126815171e3886d63472b13a99dfd4677ea180",
+      "adapted_for_release": false
+    },
+    "dtds/u-suppub-2002.dtd": {
+      "source_sha256": "63434f83ed4da0fd1fea24433497734ee2289d06e2e44163693a98ddf8f6eeef",
+      "source_status": "committed",
+      "release_sha256": "63434f83ed4da0fd1fea24433497734ee2289d06e2e44163693a98ddf8f6eeef",
+      "adapted_for_release": false
+    },
+    "entities/isoamsa.ent": {
+      "source_sha256": "5c545b076268c7b6f0107e3d5df33a79bd0c8a53790b41e53a4125ecb9077136",
+      "source_status": "committed",
+      "release_sha256": "5c545b076268c7b6f0107e3d5df33a79bd0c8a53790b41e53a4125ecb9077136",
+      "adapted_for_release": false
+    },
+    "entities/isoamsb.ent": {
+      "source_sha256": "007671422cef3688f3f78172d3b36530865631331a7e9a4becbbd605c80864a7",
+      "source_status": "committed",
+      "release_sha256": "007671422cef3688f3f78172d3b36530865631331a7e9a4becbbd605c80864a7",
+      "adapted_for_release": false
+    },
+    "entities/isoamsc.ent": {
+      "source_sha256": "35d495bb1ecc63c0a9c30c2058c82ebe06817aa5f85fe2bfdece4d12de5daae8",
+      "source_status": "committed",
+      "release_sha256": "35d495bb1ecc63c0a9c30c2058c82ebe06817aa5f85fe2bfdece4d12de5daae8",
+      "adapted_for_release": false
+    },
+    "entities/isoamsn.ent": {
+      "source_sha256": "a603d920741e17eb2976e729a4d004446c9e00273de84dad5bb92aac1cc45545",
+      "source_status": "committed",
+      "release_sha256": "a603d920741e17eb2976e729a4d004446c9e00273de84dad5bb92aac1cc45545",
+      "adapted_for_release": false
+    },
+    "entities/isoamso.ent": {
+      "source_sha256": "7424ea4290807c26f3f119be69a81bb21603d33a3730a47bca5a8a9c61383045",
+      "source_status": "committed",
+      "release_sha256": "7424ea4290807c26f3f119be69a81bb21603d33a3730a47bca5a8a9c61383045",
+      "adapted_for_release": false
+    },
+    "entities/isoamsr.ent": {
+      "source_sha256": "18c07cdf70ca17ac37b51072ebd769c522a579b405d6261e74bf2d580f69d2a9",
+      "source_status": "committed",
+      "release_sha256": "18c07cdf70ca17ac37b51072ebd769c522a579b405d6261e74bf2d580f69d2a9",
+      "adapted_for_release": false
+    },
+    "entities/isobox.ent": {
+      "source_sha256": "1eb549f08b6b0f3241fa08ca283a513e29b814de36e212601620e044eb3fc6cb",
+      "source_status": "committed",
+      "release_sha256": "1eb549f08b6b0f3241fa08ca283a513e29b814de36e212601620e044eb3fc6cb",
+      "adapted_for_release": false
+    },
+    "entities/isocyr1.ent": {
+      "source_sha256": "f2e1c8f71f6fe838335a32529d4e7f294b502c984e094d818ad8667f56a320d9",
+      "source_status": "committed",
+      "release_sha256": "f2e1c8f71f6fe838335a32529d4e7f294b502c984e094d818ad8667f56a320d9",
+      "adapted_for_release": false
+    },
+    "entities/isocyr2.ent": {
+      "source_sha256": "a960a6d11b10b60215a884c93a41c560c9a667d64381def98b48a835bb57c4d9",
+      "source_status": "committed",
+      "release_sha256": "a960a6d11b10b60215a884c93a41c560c9a667d64381def98b48a835bb57c4d9",
+      "adapted_for_release": false
+    },
+    "entities/isodia.ent": {
+      "source_sha256": "bf5738e351dfaf064389a7d7b2dd82ec9aa196692e67ccc3cff392480f7319c4",
+      "source_status": "committed",
+      "release_sha256": "bf5738e351dfaf064389a7d7b2dd82ec9aa196692e67ccc3cff392480f7319c4",
+      "adapted_for_release": false
+    },
+    "entities/isogrk1.ent": {
+      "source_sha256": "ef68f11b67651bda29dac65a61693b82d78247bebc16967a6591b4438cfc3b14",
+      "source_status": "committed",
+      "release_sha256": "ef68f11b67651bda29dac65a61693b82d78247bebc16967a6591b4438cfc3b14",
+      "adapted_for_release": false
+    },
+    "entities/isogrk2.ent": {
+      "source_sha256": "e9f4fd00bee14c39f8498de9c6965a3789d292c4879d6c096471002d88f47fce",
+      "source_status": "committed",
+      "release_sha256": "e9f4fd00bee14c39f8498de9c6965a3789d292c4879d6c096471002d88f47fce",
+      "adapted_for_release": false
+    },
+    "entities/isogrk3.ent": {
+      "source_sha256": "422b9cf0f29daa69b177e9c1a78859fff46aa47ccef3810f8a217e260b46893f",
+      "source_status": "committed",
+      "release_sha256": "422b9cf0f29daa69b177e9c1a78859fff46aa47ccef3810f8a217e260b46893f",
+      "adapted_for_release": false
+    },
+    "entities/isogrk4.ent": {
+      "source_sha256": "49118fe6a15612ed0454b00ff85e7f266c43f3978227a61e9b5f945ae67801e5",
+      "source_status": "committed",
+      "release_sha256": "49118fe6a15612ed0454b00ff85e7f266c43f3978227a61e9b5f945ae67801e5",
+      "adapted_for_release": false
+    },
+    "entities/isolat1.ent": {
+      "source_sha256": "00e5b0eaa149f98d588a4aea4bccb5a1e8fcf5c2896fa7cfec84922afeb6c1aa",
+      "source_status": "committed",
+      "release_sha256": "00e5b0eaa149f98d588a4aea4bccb5a1e8fcf5c2896fa7cfec84922afeb6c1aa",
+      "adapted_for_release": false
+    },
+    "entities/isolat2.ent": {
+      "source_sha256": "9f06517a71051ef35e152aa5db532ee687055b1d183bd2802084b26421a6effd",
+      "source_status": "committed",
+      "release_sha256": "9f06517a71051ef35e152aa5db532ee687055b1d183bd2802084b26421a6effd",
+      "adapted_for_release": false
+    },
+    "entities/isomfrk.ent": {
+      "source_sha256": "da263e2f1c4e492283f8454087ec870279f0639388d3767f150e83ee77e238c2",
+      "source_status": "committed",
+      "release_sha256": "da263e2f1c4e492283f8454087ec870279f0639388d3767f150e83ee77e238c2",
+      "adapted_for_release": false
+    },
+    "entities/isomopf.ent": {
+      "source_sha256": "3afe9f9e873710abfd08101d0b452413bbe4e2b7090d21a93b1deef1d2cc6def",
+      "source_status": "committed",
+      "release_sha256": "3afe9f9e873710abfd08101d0b452413bbe4e2b7090d21a93b1deef1d2cc6def",
+      "adapted_for_release": false
+    },
+    "entities/isomscr.ent": {
+      "source_sha256": "7938a5d5191467f3bae0065490f10c81067b2398751bf664245298fcb1f52546",
+      "source_status": "committed",
+      "release_sha256": "7938a5d5191467f3bae0065490f10c81067b2398751bf664245298fcb1f52546",
+      "adapted_for_release": false
+    },
+    "entities/isonum.ent": {
+      "source_sha256": "1840b513dc8fa6986d751f8f1a7cb5ed51c3da1370b2a010cf723a0472df9012",
+      "source_status": "committed",
+      "release_sha256": "1840b513dc8fa6986d751f8f1a7cb5ed51c3da1370b2a010cf723a0472df9012",
+      "adapted_for_release": false
+    },
+    "entities/isopub.ent": {
+      "source_sha256": "8845239b76b0ea9369eca70209bc4de4e3ef4b20e89e820a1ee49063a84331cb",
+      "source_status": "committed",
+      "release_sha256": "8845239b76b0ea9369eca70209bc4de4e3ef4b20e89e820a1ee49063a84331cb",
+      "adapted_for_release": false
+    },
+    "entities/isotech.ent": {
+      "source_sha256": "1f12e0486492ecbd8b41bf01776185b28d260247487e1b85d29cb2ded9b77bce",
+      "source_status": "committed",
+      "release_sha256": "1f12e0486492ecbd8b41bf01776185b28d260247487e1b85d29cb2ded9b77bce",
+      "adapted_for_release": false
+    },
+    "entities/mmlalias.ent": {
+      "source_sha256": "7cbd1ebadf4cf932244cfc0ee28fd02b67f510410a9e527d2de94dd3e03860d4",
+      "source_status": "committed",
+      "release_sha256": "7cbd1ebadf4cf932244cfc0ee28fd02b67f510410a9e527d2de94dd3e03860d4",
+      "adapted_for_release": false
+    },
+    "entities/mmlextra.ent": {
+      "source_sha256": "795f6f5097685e0ec2bafa867e07f500c84c8f11005e80841159dd43e973fe98",
+      "source_status": "committed",
+      "release_sha256": "795f6f5097685e0ec2bafa867e07f500c84c8f11005e80841159dd43e973fe98",
+      "adapted_for_release": false
+    },
+    "entities/uspto.ent": {
+      "source_sha256": "059bab5c2ed3eed3bbbd9694febd1b14048e394246be19d1df0201fe39531104",
+      "source_status": "committed",
+      "release_sha256": "059bab5c2ed3eed3bbbd9694febd1b14048e394246be19d1df0201fe39531104",
+      "adapted_for_release": false
+    },
+    "prompts/fuse_referenced_procedures.txt": {
+      "source_sha256": "66f246f813eb0cc3015fac4b2523ad6f569343cc4b04632289adcc13915dc76b",
+      "source_status": "committed",
+      "release_sha256": "66f246f813eb0cc3015fac4b2523ad6f569343cc4b04632289adcc13915dc76b",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "prompts/fuse.txt",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "prompts/generate_chemical_synonyms.txt": {
+      "source_sha256": "967e95b454e6f1d061898055b96a81afa57973879e4ef1a6cbb530b9dd3efadb",
+      "source_status": "committed",
+      "release_sha256": "967e95b454e6f1d061898055b96a81afa57973879e4ef1a6cbb530b9dd3efadb",
+      "adapted_for_release": false
+    },
+    "prompts/match_general_procedures.txt": {
+      "source_sha256": "7907d5b2f7d760ef620a06259417403ffc2998a20410f3a2596ef5df9c8eea2d",
+      "source_status": "committed",
+      "release_sha256": "7907d5b2f7d760ef620a06259417403ffc2998a20410f3a2596ef5df9c8eea2d",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "prompts/judgeRel.txt",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "prompts/extract_experimental_records.txt": {
+      "source_sha256": "bc7528f01306fe1e86784b244cdef9f5f14679338479925d3c6e3e7eb391f8c9",
+      "source_status": "committed",
+      "release_sha256": "bc7528f01306fe1e86784b244cdef9f5f14679338479925d3c6e3e7eb391f8c9",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "prompts/prompt.txt",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "prompts/extract_reaction_fields.txt": {
+      "source_sha256": "5f3d4379c9b874ea60d9d2bdde366d0bf424e40bafdf10a82b8611c2d0ac9707",
+      "source_status": "committed",
+      "release_sha256": "5f3d4379c9b874ea60d9d2bdde366d0bf424e40bafdf10a82b8611c2d0ac9707",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "prompts/prompt0.txt",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "prompts/review_reaction_fields.txt": {
+      "source_sha256": "8424de43442deb4a507dd0cc94f82d700769e6b9db5572076a637741d2a3d8d0",
+      "source_status": "committed",
+      "release_sha256": "8424de43442deb4a507dd0cc94f82d700769e6b9db5572076a637741d2a3d8d0",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "prompts/prompt0_check.txt",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "prompts/extract_procedure_references.txt": {
+      "source_sha256": "0828ad7f376772aa1310ea7ae6f1551e6b24fec31193fe2fceff73a00c794235",
+      "source_status": "committed",
+      "release_sha256": "0828ad7f376772aa1310ea7ae6f1551e6b24fec31193fe2fceff73a00c794235",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "prompts/prompt_keyword.txt",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "prompts/extract_general_procedures.txt": {
+      "source_sha256": "67c76573418f4b458d7b2b31f22e5cde5637b16a5eebf2d5f21967e77e280b13",
+      "source_status": "committed",
+      "release_sha256": "67c76573418f4b458d7b2b31f22e5cde5637b16a5eebf2d5f21967e77e280b13",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "prompts/prompt_method.txt",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "requirements.txt": {
+      "source_sha256": "91a518d67d0b87b04d87a448eb99012c66c25197a34397e66ca90b0d5f7220aa",
+      "source_status": "committed",
+      "release_sha256": "63cf5056daedeaa87d8a307c0bf27c827cbfb5ee61ae2214300436288571dfa5",
+      "adapted_for_release": true,
+      "adaptation": "Direct runtime dependency specification, including Transformers required by RXNMapper, and compatible setuptools bound; optional enrichment moved to pyproject.toml."
+    },
+    "scripts/show_progress.py": {
+      "source_sha256": "90fbb64416a6a1ccbdef4820f4d2bb34ffa5d0c40774c8f9e73d53efad00d4bb",
+      "source_status": "modified",
+      "release_sha256": "ea97548ea73524d4cb00bee771f3572cff9a5379c415cb6f15374655cc556ee7",
+      "adapted_for_release": true
+    },
+    "scripts/verify_ablation_results.py": {
+      "source_sha256": "ba61664bff6863203c5109b391cefc6651885ad9e5a440558941fd0e1e20912f",
+      "source_status": "untracked",
+      "release_sha256": "823aa0f4e09cd068c5361ccc1137700c1c4045bf1c207976a1446a4c98d0a582",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "scripts/verify_ablation_study.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/__init__.py": {
+      "source_sha256": "c2f3446503cb0e5d0b9e111ceb7e6cc017841e29bdafe1403f512634d4097083",
+      "source_status": "committed",
+      "release_sha256": "c2f3446503cb0e5d0b9e111ceb7e6cc017841e29bdafe1403f512634d4097083",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/__init__.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/core/__init__.py": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_status": "committed",
+      "release_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/core/__init__.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/core/batch.py": {
+      "source_sha256": "b263d652cd991edc15d5ecd97ffb446610e60eaea5ec2e5927e71a5ad7a8bf1b",
+      "source_status": "modified",
+      "release_sha256": "00cc99617fd0f50a3d5a802fe9cd5fb4b34754f56d9c26bfc314aea8ce4f22d9",
+      "adapted_for_release": true,
+      "adaptation": "Arbitrary nonempty manifest sizes, portable defaults and CPU-compatible optional Slurm partition/GPU requests; public CLI help.",
+      "source_path_before_cleanup": "src/core/ablation_batch.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/core/experiments.py": {
+      "source_sha256": "a37589007bcd60f5f7919c4fe011d7907a8a0e6aef6a46381e44078a9b79a0c4",
+      "source_status": "modified",
+      "release_sha256": "a37589007bcd60f5f7919c4fe011d7907a8a0e6aef6a46381e44078a9b79a0c4",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/core/experiments.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/core/pipeline.py": {
+      "source_sha256": "87dae066e61f5bd78764ec5b43f3c112a7d99aeeeed89e9faba1c5bec575b9e9",
+      "source_status": "modified",
+      "release_sha256": "005d9f7760d112e350f9850424c993c2229b6b76f8cc7138e524032092606158",
+      "adapted_for_release": true,
+      "adaptation": "Public CLI wording and hyphenated aliases; portable default configuration.",
+      "source_path_before_cleanup": "src/core/molecule_extraction_pipeline.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/core/config.py": {
+      "source_sha256": "a39ff456e5f619751cabb0eb9efdbd6960a9a78cd5f1ad3922f31ab3042b1d7c",
+      "source_status": "committed",
+      "release_sha256": "bc4c6433687f0ce93ff2f7e9532dee11d83838f5a6f4c5bdb3a2c57fc0289ba8",
+      "adapted_for_release": true,
+      "adaptation": "Explicit-file and environment configuration precedence, no implicit local credentials, generic endpoint/model settings, portable paths and clear missing-file errors.",
+      "source_path_before_cleanup": "src/core/pipeline_config.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/__init__.py": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_status": "committed",
+      "release_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/__init__.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/molecule/__init__.py": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_status": "committed",
+      "release_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/molecule/__init__.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/molecule/atom_mapping_processor.py": {
+      "source_sha256": "f5f6227636e367178998042380ccf362bd920c132f7d0401bc9b6e7227e9d5c0",
+      "source_status": "committed",
+      "release_sha256": "cc224da9fbae9f874a07f6a3865b895438e42d5c52e2f683e1ccc00f1a2858b8",
+      "adapted_for_release": true,
+      "adaptation": "CPU device visibility is set before CUDA cleanup; CPU runs skip GPU cleanup. Mapping algorithms and parameters are preserved.",
+      "source_path_before_cleanup": "src/processors/molecule/atom_mapping_processor.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/molecule/structure_resolver.py": {
+      "source_sha256": "3c92be48d7b693478a250f00ef337ad334752ad6bf613b1b3d74d151bfaddc8a",
+      "source_status": "modified",
+      "release_sha256": "5744ff368f331db066dc59bc1d79eb2b153243932f58e089abf2c48d90129ac2",
+      "adapted_for_release": true,
+      "adaptation": "Verified TLS, no blanket certificate-warning suppression and real default-model identifier; chemical logic preserved.",
+      "source_path_before_cleanup": "src/processors/molecule/iupac_converter.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/molecule/merged_name_smiles_mapping.json": {
+      "source_sha256": "bf8a5c3eaa845c97fcfcdfe78c85e4d6d2e5552abb21950b977d568f41ddb3a5",
+      "source_status": "committed",
+      "release_sha256": "bf8a5c3eaa845c97fcfcdfe78c85e4d6d2e5552abb21950b977d568f41ddb3a5",
+      "adapted_for_release": true,
+      "resource_origin": "Author-curated name-to-SMILES reference dictionary",
+      "license": "Apache-2.0",
+      "ownership_confirmed_by_authors_on": "2026-11-26",
+      "entry_count": 46928,
+      "source_path_before_cleanup": "src/processors/molecule/merged_name_smiles_mapping.json",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/molecule/post_processor.py": {
+      "source_sha256": "f347df7707262a4a6995aa5d7ca6e3259bc743a20444a2bb0903932e3bb8be1e",
+      "source_status": "committed",
+      "release_sha256": "f347df7707262a4a6995aa5d7ca6e3259bc743a20444a2bb0903932e3bb8be1e",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/molecule/post_processor.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/procedure_utils.py": {
+      "source_sha256": "48e1a02bb000a9da2d16ab5a8a9f981fe942813183ecd335f6d5384bc2713628",
+      "source_status": "committed",
+      "release_sha256": "893f45b37ec6a08b2984368034d47ecade966b8f3d62c5f2de40ca42faacb3fe",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/procedure_utils.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/text/__init__.py": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_status": "committed",
+      "release_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/text/__init__.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/text/record_filter.py": {
+      "source_sha256": "5b71d3aea9747d314a3319dfbc9bd986dab2898b8660fb4b7578e029f8555553",
+      "source_status": "committed",
+      "release_sha256": "5b71d3aea9747d314a3319dfbc9bd986dab2898b8660fb4b7578e029f8555553",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/text/data_filter.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/text/extraction_runner.py": {
+      "source_sha256": "251e125b0ab202de725be6ba66b8852ced5ef19d5658e8e6749cc0220c569994",
+      "source_status": "modified",
+      "release_sha256": "352c73042ee27eb9ac39eede90573520fcf44a56c365ac339b5567145b427a5e",
+      "adapted_for_release": true,
+      "adaptation": "Fallback model identifier matches the production-model version.",
+      "source_path_before_cleanup": "src/processors/text/distillation_runner.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/text/patent_parser.py": {
+      "source_sha256": "6065a85de1fb1048bb3736447ab6dd3332dcd8ffe6ed7a564dfd0b752fadd741",
+      "source_status": "committed",
+      "release_sha256": "38c562b13b2904d16fbff979f1b6b913cf5f477739e41208663b0d4c43383bcf",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/text/markdown_processor.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/text/patn_parser.py": {
+      "source_sha256": "a7d63d1ca2e0983d15faa7007654647c96b217de9c4e4e2a6b05031b2c15325a",
+      "source_status": "committed",
+      "release_sha256": "b229a778f909493e11eeec80783c2d8350b455beacb966cb69b67021f5923687",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/text/markdown_processor_patn.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/text/sgml_parser.py": {
+      "source_sha256": "1354657a71cfd25c6fb3239e5bea713eefb966350b8c265fa68eedbb3f211472",
+      "source_status": "committed",
+      "release_sha256": "e56aa7dfc8b2cc5734ef75cf1e369fb9aa1ec515d8969566144bd3163c96d73b",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/text/markdown_processor_sgm.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/text/xml_parser.py": {
+      "source_sha256": "eee0c4d8a4a12602e874bb6462dc899f86ac8bbf74ad60922f5cef256762ce8c",
+      "source_status": "committed",
+      "release_sha256": "4190a73d9268158be1319ae05efc60909e0fc528651f4ca782483dfa7231ff3a",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/processors/text/markdown_processor_xml.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/processors/text/reaction_extractor.py": {
+      "source_sha256": "7493ee51484a66adb1ea8cf4bcd209bd4f68e4ae0b74016ca684d2588ef3ca37",
+      "source_status": "modified",
+      "release_sha256": "b781fcb78b007b05aa8300c973f7d502a35396091b778f07da3c64fd31ad1a2a",
+      "adapted_for_release": true,
+      "adaptation": "Generic OpenAI-compatible endpoint/model configuration without API-alias rewriting or provider-name whitelist, verified TLS and real default-model identifier; extraction logic preserved.",
+      "source_path_before_cleanup": "src/processors/text/text_distiller.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/utils/__init__.py": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_status": "committed",
+      "release_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/utils/__init__.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/utils/artifact_cache.py": {
+      "source_sha256": "d030677d3c9824f443ce2a66df1872c9654cf7ae9ad635893c124bc8457ea9fe",
+      "source_status": "modified",
+      "release_sha256": "94d5e3e4a67fc041a14123480e586dcb2c4f9c49b378cc45897a3eeea7677cce",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/utils/artifact_cache.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/utils/common.py": {
+      "source_sha256": "30b09d7b634703cfbfe03677fe7526790bd713c1086e4368823b501d39b06de8",
+      "source_status": "committed",
+      "release_sha256": "c0bfbeaf2e0c6872010f408a92e5c1a61cbebf7df7ed26abf2b26ff3c81921be",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/utils/common.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/utils/reaction_grade.py": {
+      "source_sha256": "d956ae3c1c4d7ebb2eca02074aeac09aaa4b8e716ad096eb1d1737f2c0c13375",
+      "source_status": "committed",
+      "release_sha256": "d956ae3c1c4d7ebb2eca02074aeac09aaa4b8e716ad096eb1d1737f2c0c13375",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/utils/reaction_grade.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/utils/structure_helpers.py": {
+      "source_sha256": "979180f13ad90f02d1160a1a499c49cc8201167022dca7574843e84fbd2acb83",
+      "source_status": "committed",
+      "release_sha256": "979180f13ad90f02d1160a1a499c49cc8201167022dca7574843e84fbd2acb83",
+      "adapted_for_release": true,
+      "source_path_before_cleanup": "src/utils/structure_helpers.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "tests/test_ablation_pipeline.py": {
+      "source_sha256": "246fa102efb976c1b8ac56bf71fa0a36351822a3a0bfb616a1b2607597d7a9fb",
+      "source_status": "modified",
+      "release_sha256": "2ecae0caf654bb430a3b700ea6d07a9509cede13cbcc4cdd636dedf83c143681",
+      "adapted_for_release": true
+    },
+    "tests/test_ablation_verification.py": {
+      "source_sha256": "7c2e394279a5aea613c2daadb888faa714bb65aecde6764671231f5c675369c9",
+      "source_status": "untracked",
+      "release_sha256": "793f91b1a1bd938ff700ee81f4bb8e27f87cdd8d37d8972083c5794c18d34156",
+      "adapted_for_release": true
+    },
+    "tests/test_progress.py": {
+      "source_sha256": "98f594701a4081359521051d2388d356124c1a963733196affcad4be4f143500",
+      "source_status": "modified",
+      "release_sha256": "71116c0767b07999a63eafafae3dd5cf54f851703a8cee61f67c9ea56fa6d280",
+      "adapted_for_release": true
+    },
+    "tests/test_stage1_formats.py": {
+      "source_sha256": "af0c379be74d4ffecb63114cd00e851d822801497728aa9d73b6fab3793b99fd",
+      "source_status": "committed",
+      "release_sha256": "cbb924c4d64d7ad2f1dea014fdad81b2f1732959f0b96485b2d418d157754bdd",
+      "adapted_for_release": true
+    },
+    "tests/test_stage2_failure_recovery.py": {
+      "source_sha256": "fbb77a976fb4c52932ef308c247b71271791b8c514e71b408619c61b54b148c4",
+      "source_status": "untracked",
+      "release_sha256": "3fe52fd8006e45ff1137b25f6210045dd7c36d6f474516e7f96eae6cbca1dcc9",
+      "adapted_for_release": true
+    },
+    "src/dianshi_rxndb/tokenization/counter.py": {
+      "source_sha256": "050695a5537af2a137bb7683c1d6efc96e535df34cd4daa6c220c07bdd5daffb",
+      "source_status": "committed",
+      "release_sha256": "770c79653802e69f38e9eca0b7c72d14a4bca626ebb40f033ba4f8d1accf19f2",
+      "adapted_for_release": true,
+      "adaptation": "Bundled local tokenizer only; no remote code or host-specific fallback path.",
+      "source_path_before_cleanup": "token_stats/token_counter.py",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/tokenization/tokenizer.json": {
+      "source_sha256": "ecb6f9fc369894346f0511f4074ca75cee5cd5f3b06d02f1ba35fcd39f8e121d",
+      "source_status": "committed",
+      "release_sha256": "ecb6f9fc369894346f0511f4074ca75cee5cd5f3b06d02f1ba35fcd39f8e121d",
+      "adapted_for_release": true,
+      "runtime_role": "Local context-budget counting for preprocessing, splitting and truncation; auxiliary usage statistics",
+      "upstream_provenance_and_redistribution_terms": "Official DeepSeek origin confirmed by authors; exact model revision and redistribution licence not identified in local files",
+      "resource_origin": "DeepSeek official distribution, confirmed by the authors; also identified by the source token-usage guide",
+      "source_path_before_cleanup": "token_stats/tokenizer.json",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    },
+    "src/dianshi_rxndb/tokenization/tokenizer_config.json": {
+      "source_sha256": "144a6d92b6012baeb4f2ac41d48ed3458e758f977a0fb5caf75ff07698fc844c",
+      "source_status": "committed",
+      "release_sha256": "144a6d92b6012baeb4f2ac41d48ed3458e758f977a0fb5caf75ff07698fc844c",
+      "adapted_for_release": true,
+      "runtime_role": "Local context-budget counting for preprocessing, splitting and truncation; auxiliary usage statistics",
+      "upstream_provenance_and_redistribution_terms": "Official DeepSeek origin confirmed by authors; exact model revision and redistribution licence not identified in local files",
+      "resource_origin": "DeepSeek official distribution, confirmed by the authors; also identified by the source token-usage guide",
+      "source_path_before_cleanup": "token_stats/tokenizer_config.json",
+      "repository_cleanup": "Renamed or relocated with imports, resource roots and entry points updated."
+    }
+  },
+  "release_version": "0.1.1",
+  "source_repository_modified": false,
+  "release_only_files": {
+    ".env.example": {
+      "release_sha256": "06cb518efa5cb8ef05a2705318f16d2216ed4995399634b01b5a14680a66b355",
+      "origin": "Created for portable source release and verification"
+    },
+    ".gitignore": {
+      "release_sha256": "eb859004af8de019af811efaf11f69ac127a59563c835693e64e85ebb6d1fa72",
+      "origin": "Created for portable source release and verification"
+    },
+    "LICENSE": {
+      "release_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "origin": "Created for portable source release and verification"
+    },
+    "NOTICE": {
+      "release_sha256": "73e824471755c36e49cd6a6231257cd2ddfbae555bb25b5a06418cb336cd9890",
+      "origin": "Created for portable source release and verification"
+    },
+    "README.md": {
+      "release_sha256": "557e74e2623a1ee356584f73107483d8e76fdfc2359b79b9731f9dbe0c848d21",
+      "origin": "Created for portable source release and verification"
+    },
+    "THIRD_PARTY.md": {
+      "release_sha256": "19f2a2fada573a978ba1e1927f1e1f557639c65bae83f49f4d14a50543889142",
+      "origin": "Created for portable source release and verification"
+    },
+    "configs/default.json": {
+      "release_sha256": "13343401568ee988ca4ac90355bd1a224043844a7d33c682c446da240693552d",
+      "origin": "Created for portable source release and verification"
+    },
+    "docs/release/environment-tested.json": {
+      "release_sha256": "8ed0563ade0c3185746c47f029e5b8af5f05ed06d13a88c9e93ed9b9791fecd9",
+      "origin": "Created for portable source release and verification",
+      "source_path_before_cleanup": "environment-tested.json"
+    },
+    "examples/idt_mapping/DEMO.json": {
+      "release_sha256": "87254a497ad4a9c042d2b0072d99800aa9592f9feac69d099e5ba71afd1e3617",
+      "origin": "Created for portable source release and verification"
+    },
+    "examples/patents/DEMO/DEMO.txt": {
+      "release_sha256": "6516dc277fb12c4b9678ddae613d5e888786a98ddbf29e50f780a0ef63056c59",
+      "origin": "Created for portable source release and verification"
+    },
+    "examples/patents.csv": {
+      "release_sha256": "6831072367e3f318114a7126f29cf07f53230cdff69e3e271629f55d0b3eb529",
+      "origin": "Created for portable source release and verification"
+    },
+    "pyproject.toml": {
+      "release_sha256": "572bdac672915d28432d07e18f3a552e7ccdc8aac3113bd809011fb4c2da7b2e",
+      "origin": "Created for portable source release and verification"
+    },
+    "requirements-tested.txt": {
+      "release_sha256": "97809a228552c2c32f8484f8a25ca850ae89feae9668b510f7e1c8fbfedc01b8",
+      "origin": "Created for portable source release and verification"
+    },
+    "scripts/download_opsin.py": {
+      "release_sha256": "9dcd8ea6104718ecf6eb1c6da33f3bf6566cfb35048f63da42a3436c19bc74f6",
+      "origin": "Created for portable source release and verification"
+    },
+    "scripts/run.sh": {
+      "release_sha256": "73a504c66456de7e69e849651c98b33ff5fdbc9f952dfbad1106f1dde0d305ec",
+      "origin": "Created for portable source release and verification"
+    },
+    "scripts/run_batch.sh": {
+      "release_sha256": "c6b710193da6ecead2aa6e2c63007b431f252e0b2a6d3fcb46da0f4e17456f26",
+      "origin": "Created for portable source release and verification"
+    },
+    "tests/test_release_batch.py": {
+      "release_sha256": "4a227945b35a53bce1fadae3953e652490ed52cb9b00a9f3f989fda60a5868d4",
+      "origin": "Created for portable source release and verification"
+    },
+    "tests/test_release_config.py": {
+      "release_sha256": "5e6bc28e1a16a67057835bcacfe6d1c86bc4a5c8cce72c4f7c5bad17e94bf45f",
+      "origin": "Created for portable source release and verification"
+    },
+    "tests/test_release_device.py": {
+      "release_sha256": "6bd5ecb16db463329b398d672dc7f11d9dea35327090a01dcae0aab17f141925",
+      "origin": "Created for portable source release and verification"
+    },
+    "docs/release/verification.json": {
+      "release_sha256": "08ec74a15b17fe857a10145d2d0ad4ba3311e82cd71edd03864528b57e3eea8c",
+      "origin": "Created for portable source release and verification",
+      "source_path_before_cleanup": "verification.json"
+    },
+    "README.zh-CN.md": {
+      "release_sha256": "2589e1a24ba298e1d6e3789e21a391020897aeeaa1688a239304d079bf8e8be3",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    },
+    "docs/prompts.md": {
+      "release_sha256": "868361799101fdd8c2cc03597981b4330643febaf92c598a34f2a9993ca5aa51",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    },
+    "docs/release/README.md": {
+      "release_sha256": "bcd047dc12d078aeeb66d6a0576452b4e2f4d57f39963fc6a746c7de8757701a",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    },
+    "docs/usage.md": {
+      "release_sha256": "899a0230ae5cbec5c0dd1a09948c7c7061c17c3031839b32c32b11a407a128e3",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    },
+    "scripts/setup.sh": {
+      "release_sha256": "54cf1c1dbaa16210a2493dd25cc860d13838fd2417bc360f4cc5eba67620251a",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    },
+    "src/dianshi_rxndb/__main__.py": {
+      "release_sha256": "dc81a1ceb8f7c5e649b8e7c3eff49c1ce3e286a8ff97331357465a83b630b758",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    },
+    "src/dianshi_rxndb/cli.py": {
+      "release_sha256": "fca2031dd7c0aa676e18446bb53b0f21b2603e9dfda10fe7a613af08364fff6f",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    },
+    "src/dianshi_rxndb/paths.py": {
+      "release_sha256": "ee9584b67d0321f50db07ef2c159ec31330717841c38b2d404a020f2a029fc3c",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    },
+    "src/dianshi_rxndb/tokenization/__init__.py": {
+      "release_sha256": "858ecd6214215cb50bd81853d463122a70e521f43db142943574f82e3c75fd9b",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    },
+    "tests/test_cli.py": {
+      "release_sha256": "0e7a1e4cb23d9998204a5d5f05dd780bf0671d388336d80893e541507628f31a",
+      "origin": "Added for repository organization, user-facing installation, documentation or verification."
+    }
+  },
+  "excluded_from_copy": [
+    "Git metadata and local credentials (.local_config.json)",
+    "Production patent inputs, image-derived production tables, outputs and caches",
+    "Archived/deprecated modules not used by the extraction entry points",
+    "Host-specific development wrappers, unused visualization utilities and manuscript figure assets",
+    "OPSIN binary (external download helper provided)"
+  ],
+  "designated_release_repository": "https://github.com/DianShiGroup/DianShi-RxnDB-Extraction",
+  "remote_publication_status": "Initial 0.1.0 upload confirmed by the authors; 0.1.1 cleanup has not been committed or pushed by this task.",
+  "renamed_files": {
+    "src/__init__.py": "src/dianshi_rxndb/__init__.py",
+    "src/core/__init__.py": "src/dianshi_rxndb/core/__init__.py",
+    "src/core/pipeline_config.py": "src/dianshi_rxndb/core/config.py",
+    "src/core/molecule_extraction_pipeline.py": "src/dianshi_rxndb/core/pipeline.py",
+    "src/core/ablation_batch.py": "src/dianshi_rxndb/core/batch.py",
+    "src/core/experiments.py": "src/dianshi_rxndb/core/experiments.py",
+    "src/processors/__init__.py": "src/dianshi_rxndb/processors/__init__.py",
+    "src/processors/procedure_utils.py": "src/dianshi_rxndb/processors/procedure_utils.py",
+    "src/processors/molecule/__init__.py": "src/dianshi_rxndb/processors/molecule/__init__.py",
+    "src/processors/molecule/merged_name_smiles_mapping.json": "src/dianshi_rxndb/processors/molecule/merged_name_smiles_mapping.json",
+    "src/processors/molecule/post_processor.py": "src/dianshi_rxndb/processors/molecule/post_processor.py",
+    "src/processors/molecule/iupac_converter.py": "src/dianshi_rxndb/processors/molecule/structure_resolver.py",
+    "src/processors/molecule/atom_mapping_processor.py": "src/dianshi_rxndb/processors/molecule/atom_mapping_processor.py",
+    "src/processors/text/__init__.py": "src/dianshi_rxndb/processors/text/__init__.py",
+    "src/processors/text/markdown_processor_patn.py": "src/dianshi_rxndb/processors/text/patn_parser.py",
+    "src/processors/text/markdown_processor_sgm.py": "src/dianshi_rxndb/processors/text/sgml_parser.py",
+    "src/processors/text/markdown_processor_xml.py": "src/dianshi_rxndb/processors/text/xml_parser.py",
+    "src/processors/text/text_distiller.py": "src/dianshi_rxndb/processors/text/reaction_extractor.py",
+    "src/processors/text/markdown_processor.py": "src/dianshi_rxndb/processors/text/patent_parser.py",
+    "src/processors/text/data_filter.py": "src/dianshi_rxndb/processors/text/record_filter.py",
+    "src/processors/text/distillation_runner.py": "src/dianshi_rxndb/processors/text/extraction_runner.py",
+    "src/utils/__init__.py": "src/dianshi_rxndb/utils/__init__.py",
+    "src/utils/reaction_grade.py": "src/dianshi_rxndb/utils/reaction_grade.py",
+    "src/utils/structure_helpers.py": "src/dianshi_rxndb/utils/structure_helpers.py",
+    "src/utils/common.py": "src/dianshi_rxndb/utils/common.py",
+    "src/utils/artifact_cache.py": "src/dianshi_rxndb/utils/artifact_cache.py",
+    "token_stats/token_counter.py": "src/dianshi_rxndb/tokenization/counter.py",
+    "token_stats/tokenizer.json": "src/dianshi_rxndb/tokenization/tokenizer.json",
+    "token_stats/tokenizer_config.json": "src/dianshi_rxndb/tokenization/tokenizer_config.json",
+    "prompts/prompt.txt": "prompts/extract_experimental_records.txt",
+    "prompts/prompt0.txt": "prompts/extract_reaction_fields.txt",
+    "prompts/prompt0_check.txt": "prompts/review_reaction_fields.txt",
+    "prompts/prompt_keyword.txt": "prompts/extract_procedure_references.txt",
+    "prompts/prompt_method.txt": "prompts/extract_general_procedures.txt",
+    "prompts/judgeRel.txt": "prompts/match_general_procedures.txt",
+    "prompts/fuse.txt": "prompts/fuse_referenced_procedures.txt",
+    "scripts/verify_ablation_study.py": "scripts/verify_ablation_results.py",
+    "provenance.json": "docs/release/provenance.json",
+    "verification.json": "docs/release/verification.json",
+    "environment-tested.json": "docs/release/environment-tested.json",
+    "SHA256SUMS": "docs/release/SHA256SUMS"
+  },
+  "removed_files": {
+    "configs/ablation_cpu.json": {
+      "reason": "Redundant CPU settings; the result-verification script now uses configs/default.json.",
+      "previous_record": {
+        "source_sha256": "5d2467e8436a0eba84449563f4f8ca66568affb37b36830bb121c5b30fb22a9f",
+        "source_status": "modified",
+        "release_sha256": "ddd9ad88e7822e18f7e88cdd647fa3adf06d7e126362b03061aaa5f360b26490",
+        "adapted_for_release": true,
+        "adaptation": "Real production-model identifier and portable IDT/OPSIN paths."
+      }
+    },
+    "prompts/select_smiles_from_candidates.txt": {
+      "reason": "No runtime prompt loader; only a stale fingerprint reference.",
+      "previous_record": {
+        "source_sha256": "3abbbf0ea472b45e11de3761c5973810c53dcecd303c157e6c6c4d45cf6bab68",
+        "source_status": "committed",
+        "release_sha256": "3abbbf0ea472b45e11de3761c5973810c53dcecd303c157e6c6c4d45cf6bab68",
+        "adapted_for_release": false
+      }
+    },
+    "src/utils/multi_step_chain.py": {
+      "reason": "No imports or calls from any extraction entry point; multistep discovery is outside the released single-step pipeline.",
+      "previous_record": {
+        "source_sha256": "979b74b3dc8438f2521767aff795085926a36817e84a42cf8a4f3060ac88ae66",
+        "source_status": "committed",
+        "release_sha256": "979b74b3dc8438f2521767aff795085926a36817e84a42cf8a4f3060ac88ae66",
+        "adapted_for_release": false
+      }
+    },
+    "RUNTIME.md": {
+      "reason": "Duplicated installation instructions consolidated into README and docs/usage.md.",
+      "previous_record": {
+        "origin": "Created for portable source release: minimal CPU setup and per-stage runtime requirements",
+        "release_sha256": "b93de790bc3abef7d54dedb5c58b44e5d0d6def2e6bc7aa98dbbaab4b30de0fa"
+      }
+    }
+  },
+  "repository_cleanup": {
+    "date": "2026-11-26",
+    "package_layout": "src/dianshi_rxndb",
+    "prompt_content_preserved": true,
+    "changes": [
+      "Descriptive module and prompt filenames",
+      "Automatic .env loading at CLI entry points",
+      "Direct patent-file inputs",
+      "CPU setup helper and local prerequisite checks",
+      "English and Simplified Chinese quick-start READMEs",
+      "Default request concurrency 4 and local batch workers 1"
+    ],
+    "algorithm_changes": false
+  }
+}

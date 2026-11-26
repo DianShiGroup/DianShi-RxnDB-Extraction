@@ -8,15 +8,16 @@ from datetime import datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "src"))
 
-from src.utils.artifact_cache import DiskCache, RunContext, digest, read_json, runtime
+from dianshi_rxndb.utils.artifact_cache import DiskCache, RunContext, digest, read_json, runtime
+from dianshi_rxndb.cli import load_environment
 
 
 def current_identity(config_file, cache_root, allow_legacy):
-    from src.core.pipeline_config import PipelineConfig, config
+    from dianshi_rxndb.core.config import PipelineConfig, config
     config.config = PipelineConfig(Path(config_file)).config
-    from src.processors.text.distillation_runner import identity
+    from dianshi_rxndb.processors.text.extraction_runner import identity
     with runtime(RunContext(Path(cache_root), allow_legacy=allow_legacy)):
         return identity()
 
@@ -92,7 +93,7 @@ def active_workers(output_root, proc_root="/proc"):
             if raw_args[-1] == b"":
                 raw_args.pop()
             args = [os.fsdecode(value) for value in raw_args]
-            if "-m" not in args or args[args.index("-m") + 1] != "src.core.molecule_extraction_pipeline":
+            if "-m" not in args or args[args.index("-m") + 1] != "dianshi_rxndb.core.pipeline":
                 continue
             if "--output_dir" not in args:
                 continue
@@ -118,8 +119,9 @@ def format_progress(value):
 
 
 def main():
+    load_environment()
     parser = argparse.ArgumentParser(description="只读 Stage 2 进度：不调用 API，不重启管线")
-    parser.add_argument("--output-root", default=str(REPO / "outputs/ablation"))
+    parser.add_argument("--output-root", default=str(REPO / "outputs/batch"))
     parser.add_argument("--patent", help="查看指定专利，包括已完成的专利")
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--write-logs", action="store_true", help="将变化的计数追加至单篇日志")
@@ -134,7 +136,7 @@ def main():
         if args.follow_pid:
             command = Path(f"/proc/{args.follow_pid}/cmdline")
             try:
-                alive = b"src.core.ablation_batch" in command.read_bytes()
+                alive = b"dianshi_rxndb.core.batch" in command.read_bytes()
             except OSError:
                 alive = False
             if not alive:

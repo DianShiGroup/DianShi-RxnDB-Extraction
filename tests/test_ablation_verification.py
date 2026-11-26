@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location('study_verification',
-    Path(__file__).resolve().parents[1] / 'scripts/verify_ablation_study.py')
+    Path(__file__).resolve().parents[1] / 'scripts/verify_ablation_results.py')
 verification = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verification)
 reaction_error = verification.reaction_error

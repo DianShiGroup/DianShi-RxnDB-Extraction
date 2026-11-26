@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from unittest.mock import patch
 
-from src.utils.artifact_cache import DiskCache, digest, write_json
+from dianshi_rxndb.utils.artifact_cache import DiskCache, digest, write_json
 
 spec = importlib.util.spec_from_file_location('patent_progress', Path(__file__).resolve().parents[1] / 'scripts/show_progress.py')
 progress = importlib.util.module_from_spec(spec)
@@ -24,7 +24,7 @@ class ProgressTests(unittest.TestCase):
             config = str(root / 'config with spaces.json')
             commands = {
                 '100': ['bash', '-c', "echo 'unterminated"],
-                '101': ['python', '-u', '-m', 'src.core.molecule_extraction_pipeline',
+                '101': ['python', '-u', '-m', 'dianshi_rxndb.core.pipeline',
                         'input', '--output_dir', str(processed), '--config', config,
                         '--no-legacy-reuse'],
             }
@@ -41,7 +41,7 @@ class ProgressTests(unittest.TestCase):
             proc = root / 'proc'
             proc.mkdir()
             output = root / 'output'
-            prefix = ['python', '-m', 'src.core.molecule_extraction_pipeline']
+            prefix = ['python', '-m', 'dianshi_rxndb.core.pipeline']
             commands = {
                 '100': ['python', '-m'],
                 '101': prefix + ['input', '--output_dir'],

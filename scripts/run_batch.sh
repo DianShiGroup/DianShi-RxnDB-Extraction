@@ -2,4 +2,5 @@
 set -euo pipefail
 PIPELINE_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd -- "$PIPELINE_ROOT"
-exec "${PYTHON_BIN:-python}" -m src.core.ablation_batch "$@"
+export PYTHONPATH="$PIPELINE_ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
+exec "${PYTHON_BIN:-python}" -m dianshi_rxndb.core.batch "$@"

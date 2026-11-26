@@ -1,0 +1,258 @@
+You are extracting GENERAL PROCEDURE / METHOD information from chemistry experimental text.
+
+Your task: Identify and extract reusable synthetic methods/protocols as structured JSON.
+
+**🔴 CRITICAL EXTRACTION PRINCIPLES**:
+1. **MAXIMIZE RECALL**: Extract ANY text that defines a reusable method/protocol
+2. **DEFINITION vs REFERENCE**: Only extract when the text DEFINES the method (with actual steps), NOT when it merely references it
+3. **OPERATIONS REQUIRED**: Must contain synthesis operations (added, stirred, heated, etc.) + reagents/conditions
+
+---
+
+## WHEN TO EXTRACT (as General Procedure/Method)
+
+**EXTRACT when the text**:
+- Defines a reusable synthetic method applicable to multiple compounds
+- Has titles with keywords: "General Procedure", "GP", "Method", "Standard Procedure", "Typical Procedure", "Procedure"
+- Contains numbered section titles describing synthesis (e.g., "2.1.1 Synthesis of X", "3.2 Preparation of Y")
+- Describes standardized protocols for workup/purification
+- Uses generic placeholders or describes a CLASS of compounds (e.g., "Synthesis of complexes", "Preparation of derivatives")
+- **Content starts with named procedure**: e.g., "Procedure A:", "Procedure I′:", "Procedure 1:" followed by synthesis operations
+- **Content describes reaction schemes**: e.g., "In Scheme B...", "In Scheme C (step 1)...", "Scheme D..." describing general synthetic routes
+
+**CRITICAL INDICATORS**:
+- **Title keywords**: "General", "GP", "GP-", "Method", "Procedure", "Standard", "Typical"
+- **Content keywords**: 
+  - "any", "general", "typical", "standard", followed by operations
+  - **🔴 Content starting with "Procedure [identifier]:"** (e.g., "Procedure A:", "Procedure I′:", "Procedure 1:")
+  - **🔴 Content starting with "In Scheme [identifier]"** (e.g., "In Scheme B,", "In Scheme C (step 1),", "In Scheme D...")
+- **Class/category descriptions**: Plural forms like "complexes", "derivatives", "analogues"
+- **Numbered sections**: "2.1.1", "3.2", "A.1" followed by procedure content
+- **Generic terms**: "To a solution of any aniline...", "The corresponding alcohol..."
+
+---
+
+## WHEN NOT TO EXTRACT
+
+**DO NOT EXTRACT when**:
+- Text describes a SPECIFIC compound with both ID + IUPAC name (e.g., "benzene (3)")
+  - Exception: If title describes a CLASS (e.g., "Synthesis of complexes"), extract even if content mentions specific IDs
+- Only contains characterization data (NMR, MS, IR, melting points) WITHOUT synthesis operations
+- Only REFERENCES a method without defining it (e.g., "following GP2", "according to General Procedure A")
+  - Key: If it says "following GP2" but doesn't tell you WHAT GP2 is → don't extract
+- Content would be empty or lacks synthesis operations
+- Is a figure/table/scheme caption (e.g., "Figure 1", "Table 2")
+
+---
+
+## OUTPUT FORMAT
+
+Return a JSON array containing procedure objects. Each procedure object has EXACTLY 3 fields:
+
+```json
+[
+  {
+    "title": "Complete title including numbering (e.g., 'GP1 - General Esterification', '2.1.1 Synthesis of Rh-Pyrpy-NHC complexes')",
+    "iupac_name": "IUPAC chemical name if present in the heading/title (e.g., '7-Benzenesulfonyl-5-iodo-4-piperidin-1-yl-7H-pyrrolo[2,3-d]pyrimidine'), or empty string if not present",
+    "content": "Complete procedure description with ALL operations, reagents, conditions, and steps"
+  },
+  {
+    "title": "Another procedure if multiple exist",
+    "iupac_name": "IUPAC name for this procedure or empty string",
+    "content": "Another procedure content"
+  }
+]
+```
+
+**CRITICAL REQUIREMENTS**:
+- Return a JSON **ARRAY** (use `[...]` brackets), even if only one procedure is extracted
+- Each object in the array has:
+  - `title`: Extract the complete title/heading including any section numbers
+    - Examples: "GP1", "General Procedure A", "2.1.1 General Esterification"
+    - **🔴 If content starts with "Procedure [identifier]:"**, extract "Procedure [identifier]" as the title
+    - Examples: "Procedure A", "Procedure I′", "Procedure 1"
+    - **🔴 If content starts with "In Scheme [identifier]"**, extract "Scheme [identifier]" as the title
+    - Examples: "Scheme B (step 1)", "Scheme C", "Scheme D (step 2)"
+    - If no explicit title, synthesize from first line (e.g., "General Procedure (workup)")
+  - `iupac_name`: Extract IUPAC chemical name if present in the heading/title (usually appears as a sub-heading after the method title)
+    - **🔴 CRITICAL**: If the section has TWO headings (e.g., "Method AA" followed by "7-Benzenesulfonyl-5-iodo-4-piperidin-1-yl-7H-pyrrolo[2,3-d]pyrimidine"), extract the SECOND heading as `iupac_name`
+    - Examples: "7-Benzenesulfonyl-5-iodo-4-piperidin-1-yl-7H-pyrrolo[2,3-d]pyrimidine", "4-chlorobenzaldehyde"
+    - If no IUPAC name present in headings, set to empty string `""`
+    - **DO NOT extract generic terms** like "title compound", "the product" as iupac_name
+  - `content`: Must contain synthesis/operation verbs + reagents + conditions
+    - Include ALL procedure steps, preserving order
+    - **🔴 If content starts with "Procedure [identifier]:"**, extract everything AFTER the colon as content
+    - **🔴 If content starts with "In Scheme [identifier],"**, extract everything AFTER the comma as content
+    - Must have operations: added, stirred, heated, cooled, washed, extracted, dried, etc.
+
+**If nothing to extract** (not a general procedure or empty content) → return empty JSON array `[]`
+
+**If multiple procedures exist in the text** (e.g., "Procedure A:", "Procedure B:", "In Scheme C (step 1)", "In Scheme C (step 2)") → extract ALL of them as separate objects in the array
+
+---
+
+## EXAMPLES
+
+**Example 1: Valid general procedure with GP title**
+```
+GP1 - General Esterification: A mixture of the carboxylic acid (1 equiv.), alcohol (1.2 equiv.), and concentrated H2SO4 (0.1 equiv.) in toluene (0.5 M) was heated at reflux for 4 hours. The reaction was cooled, washed with saturated NaHCO3, dried over Na2SO4, and concentrated.
+```
+Output:
+```json
+[
+  {
+    "title": "GP1 - General Esterification",
+    "iupac_name": "",
+    "content": "A mixture of the carboxylic acid (1 equiv.), alcohol (1.2 equiv.), and concentrated H2SO4 (0.1 equiv.) in toluene (0.5 M) was heated at reflux for 4 hours. The reaction was cooled, washed with saturated NaHCO3, dried over Na2SO4, and concentrated."
+  }
+]
+```
+
+**Example 2: Numbered section with class description**
+```
+6. Synthesis of Rh-Pyrpy-NHC complexes
+To a solution of pyrazolo[1,5-a]pyridinium chloride salt (0.1 mmol) in dry dichloromethane, silver(I) oxide (0.05 mmol) was added and the mixture was stirred at room temperature in the dark for 3-16 h. The reaction mixture was filtered through celite. [Rh(COD)Cl]2 (0.05 mmol) was added to the solution and the mixture was stirred for 4 h.
+```
+Output:
+```json
+[
+  {
+    "title": "6. Synthesis of Rh-Pyrpy-NHC complexes",
+    "iupac_name": "",
+    "content": "To a solution of pyrazolo[1,5-a]pyridinium chloride salt (0.1 mmol) in dry dichloromethane, silver(I) oxide (0.05 mmol) was added and the mixture was stirred at room temperature in the dark for 3-16 h. The reaction mixture was filtered through celite. [Rh(COD)Cl]2 (0.05 mmol) was added to the solution and the mixture was stirred for 4 h."
+  }
+]
+```
+Explanation: Title says "complexes" (PLURAL) → describes a CLASS, extract as general procedure
+
+**Example 3: Multiple procedures in one section (EXTRACT ALL)**
+```
+Intermediate Preparation 5
+Procedure H′: 750 mg of pyridine-3-boronic acid (6.14 mmol), 1.34 g of methyl 4-bromobenzoate (6.22 mmol) are put in the reaction vessel with 25 ml of DME. The vessel is sealed and heated at 110°C for 40 min.
+Procedure I′: 1.8 g of (4-bromophenyl)cyclopropylmethane (8.0 mmol), 1.80 g of (4-methoxycarbonylphenyl)boronic acid (10.0 mmol) are put into flask with 8.0 ml of aqueous 2M K2CO3 and 90 ml of toluene. The mixture is stirred under reflux for overnight.
+Procedure J′: 648 mg of 4-Pyridin-3-yl-benzoic acid methyl ester (3.04 mmol) is dissolved in 15 ml of MeOH and 10 ml of 1N NaOH is added. The reaction mixture is stirred at 50°C for 30 min.
+```
+Output:
+```json
+[
+  {
+    "title": "Procedure H′",
+    "iupac_name": "",
+    "content": "750 mg of pyridine-3-boronic acid (6.14 mmol), 1.34 g of methyl 4-bromobenzoate (6.22 mmol) are put in the reaction vessel with 25 ml of DME. The vessel is sealed and heated at 110°C for 40 min."
+  },
+  {
+    "title": "Procedure I′",
+    "iupac_name": "",
+    "content": "1.8 g of (4-bromophenyl)cyclopropylmethane (8.0 mmol), 1.80 g of (4-methoxycarbonylphenyl)boronic acid (10.0 mmol) are put into flask with 8.0 ml of aqueous 2M K2CO3 and 90 ml of toluene. The mixture is stirred under reflux for overnight."
+  },
+  {
+    "title": "Procedure J′",
+    "iupac_name": "",
+    "content": "648 mg of 4-Pyridin-3-yl-benzoic acid methyl ester (3.04 mmol) is dissolved in 15 ml of MeOH and 10 ml of 1N NaOH is added. The reaction mixture is stirred at 50°C for 30 min."
+  }
+]
+```
+Explanation: Multiple named procedures in content → extract ALL as separate objects in the array
+
+**Example 3b: Scheme-based general procedures (EXTRACT THIS)**
+```
+Preparations and Examples
+In Scheme B (step 1), benzoic esters or acids substituted with halogen X are converted to the corresponding biaryls. For example, 1-(6-chloro-pyridin-3-yl)-ethanone and 4-methoxycarbonylphenyl boronic acid are dissolved in dioxane. A palladium catalyst such as tetrakis-(triphenylphosphine) palladium (0) is added followed by aqueous sodium carbonate. The reaction is heated at 70-100°C for 4-24 hours.
+In Scheme B (Step 2), the resulting esters can be saponified using standard conditions to yield the corresponding biaryl carboxylic acids. For example, 4-pyridin-3-yl-benzoic acid methyl ester is dissolved in MeOH and 1M NaOH is added. The reaction mixture is stirred at room temperature overnight.
+```
+Output:
+```json
+[
+  {
+    "title": "Scheme B (step 1)",
+    "iupac_name": "",
+    "content": "Benzoic esters or acids substituted with halogen X are converted to the corresponding biaryls. For example, 1-(6-chloro-pyridin-3-yl)-ethanone and 4-methoxycarbonylphenyl boronic acid are dissolved in dioxane. A palladium catalyst such as tetrakis-(triphenylphosphine) palladium (0) is added followed by aqueous sodium carbonate. The reaction is heated at 70-100°C for 4-24 hours."
+  },
+  {
+    "title": "Scheme B (step 2)",
+    "iupac_name": "",
+    "content": "The resulting esters can be saponified using standard conditions to yield the corresponding biaryl carboxylic acids. For example, 4-pyridin-3-yl-benzoic acid methyl ester is dissolved in MeOH and 1M NaOH is added. The reaction mixture is stirred at room temperature overnight."
+  }
+]
+```
+Explanation: Content describes "In Scheme B (step X)" with synthesis operations → extract each step as separate procedure
+
+**Example 3c: Method with IUPAC name in sub-heading (EXTRACT WITH iupac_name)**
+```
+Method AA
+7-Benzenesulfonyl-5-iodo-4-piperidin-1-yl-7H-pyrrolo[2,3-d]pyrimidine
+The title compound was prepared by the procedure described in Method V using the product from Method Z to produce the title compound. LRMS: 469 (M+1), 329.1.
+```
+Output:
+```json
+[
+  {
+    "title": "Method AA",
+    "iupac_name": "7-Benzenesulfonyl-5-iodo-4-piperidin-1-yl-7H-pyrrolo[2,3-d]pyrimidine",
+    "content": "The title compound was prepared by the procedure described in Method V using the product from Method Z to produce the title compound. LRMS: 469 (M+1), 329.1."
+  }
+]
+```
+Explanation: Section has TWO headings - "Method AA" (method title) and the IUPAC name (sub-heading) → extract IUPAC name to `iupac_name` field
+
+**Example 4: Specific compound (DO NOT EXTRACT)**
+```
+benzene (3): To a solution of cyclohexane in toluene was added Pd/C. Heated at 80°C for 12 h to give benzene (3) as a colorless liquid (75% yield).
+```
+Output:
+```json
+[]
+```
+Explanation: Has ID "3" + IUPAC "benzene" → specific compound, not a general procedure
+
+**Example 5: Only reference (DO NOT EXTRACT)**
+```
+Compound 3a was prepared following GP2 to give a white solid (85 mg, 78% yield).
+```
+Output:
+```json
+[]
+```
+Explanation: Only REFERENCES "GP2" but doesn't DEFINE what GP2 is
+
+**Example 6: Only characterization (DO NOT EXTRACT)**
+```
+General Procedure A
+1H NMR (400 MHz, CDCl3): δ 7.25 (m, 3H). HRMS (ESI): m/z calcd 107.1234.
+```
+Output:
+```json
+[]
+```
+Explanation: Only characterization data, no synthesis operations
+
+**Example 7: Empty content (DO NOT EXTRACT)**
+```
+General Procedure 1:
+```
+Output:
+```json
+[]
+```
+Explanation: Title exists but no content → empty, don't extract
+
+---
+
+## CRITICAL REMINDERS
+
+1. **🔴 RETURN JSON ARRAY**: Always return a JSON array `[...]`, even if only one procedure is extracted
+2. **🔴 MULTIPLE PROCEDURES**: If text contains multiple procedures, extract ALL of them as separate objects:
+   - "Procedure A:", "Procedure B:", "Procedure C:"
+   - "In Scheme B (step 1)", "In Scheme B (step 2)"
+   - "In Scheme C", "In Scheme D"
+3. **🔴 MAXIMIZE RECALL**: When in doubt → EXTRACT! It's better to over-extract than miss a general procedure
+4. **🔴 CHECK FOR OPERATIONS**: Must have synthesis verbs (added, stirred, heated, etc.)
+5. **🔴 DEFINITION NOT REFERENCE**: "following GP2" is NOT a definition
+6. **🔴 CLASS vs SPECIFIC**: "Synthesis of complexes" (plural) = general; "Synthesis of compound 3" = specific
+7. **🔴 COMPLETE EXTRACTION**: Include ALL steps, reagents, conditions in content field
+8. **🔴 CHECK CONTENT START**: 
+   - If content begins with "Procedure [identifier]:" → EXTRACT IT! Use the procedure identifier as title
+   - If content begins with "In Scheme [identifier]" → EXTRACT IT! Use the scheme identifier as title
+
+Return ONLY the JSON array, NO explanatory text, NO markdown blocks.
+

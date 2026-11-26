@@ -1,0 +1,85 @@
+{
+  "prepared_on": "2026-11-26",
+  "source_basis": "Latest local dev/check working tree, including uncommitted runtime fixes; no remote version used",
+  "environment_specification": "environment-tested.json",
+  "checks": {
+    "python_syntax_files": 38,
+    "pytest": {
+      "passed": 82,
+      "subtests_passed": 6,
+      "external_model_calls": 0
+    },
+    "editable_install": {
+      "passed": true,
+      "isolated_venv": true,
+      "reused_installed_dependencies": true,
+      "dependency_resolution_from_empty_environment_tested": false
+    },
+    "console_entrypoint_help": [
+      "dianshi-extract",
+      "dianshi-extract-batch"
+    ],
+    "synthetic_stage1_parsing": {
+      "passed": true,
+      "experimental_units": 2,
+      "live_api_calls": 0
+    },
+    "single_patent_batch_dry_run": {
+      "passed": true,
+      "patents": 1,
+      "submitted_jobs": 0,
+      "live_api_calls": 0
+    },
+    "mocked_slurm_cpu_and_gpu_submission": true,
+    "shell_wrapper_syntax": true,
+    "opsin_2_8_0": {
+      "sha256": "d25bc08f41b8f6fcd6f35e18ab83f3b8d9218cdb003d55c5f74aaefe2e0c68ab",
+      "verified_existing_local_jar": true,
+      "download_performed": false,
+      "ethanol_to_canonical_CCO": true
+    },
+    "private_credentials_or_host_paths_in_release": 0,
+    "original_copied_source_files_unchanged_by_packaging": true,
+    "installed_entrypoint_help_outside_source_directory": true,
+    "cpu_initialization_skips_gpu_cleanup": true,
+    "runtime_and_resource_update": {
+      "date": "2026-11-26",
+      "focused_pytest": {
+        "passed": 23,
+        "subtests_passed": 6,
+        "external_model_calls": 0,
+        "files": [
+          "tests/test_stage1_formats.py",
+          "tests/test_release_config.py",
+          "tests/test_release_device.py",
+          "tests/test_release_batch.py"
+        ]
+      },
+      "synthetic_stage1_parsing": {
+        "passed": true,
+        "experimental_units": 2,
+        "live_api_calls": 0
+      },
+      "bundled_tokenizer_loaded_locally": true,
+      "tokenizer_assets_unchanged": true,
+      "author_curated_dictionary": {
+        "entry_count": 46928,
+        "license": "Apache-2.0",
+        "bytes_unchanged": true
+      },
+      "source_repository_files_unchanged": true
+    }
+  },
+  "full_extraction_with_live_model_service_tested": false,
+  "notes": [
+    "The regression suite simulates language-model responses, OPSIN calls and atom mapping; the separate OPSIN smoke check uses the existing local JAR.",
+    "No new manuscript experiment or production-dataset extraction was run.",
+    "RXNMapper and RXN-INSIGHT emit upstream deprecation warnings; setuptools is constrained below 81 for pkg_resources compatibility.",
+    "Release changes cover installation, model/service configuration, portable paths and launch defaults. The extraction prompts and chemical algorithms are preserved.",
+    "The auxiliary tokenizer also controls input budgets, text splitting and truncation. Its assets and all preprocessing code were retained unchanged in this documentation/resource update. The authors confirmed its origin in DeepSeek's official distribution; its exact upstream model revision and redistribution licence remain to be verified."
+  ],
+  "minimal_runtime_document": "RUNTIME.md",
+  "designated_release_repository": "https://github.com/DianShiGroup/DianShi-RxnDB-Extraction",
+  "repository_url_checked_remotely": false,
+  "code_uploaded_by_this_packaging_task": false
+}

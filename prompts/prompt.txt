@@ -1,0 +1,481 @@
+You are given a block of scientific text from chemistry experimental sections. Your task is to identify and extract chemical reactions from this text block.
+
+**🔴 CORE EXTRACTION RULE**:
+**IF A REACTION STEP HAS `procedure` AND (`id` OR `iupac_name` OR BOTH) → EXTRACT IT!**
+
+**Examples**: "to give compound 2" (has `id`) → EXTRACT; "to afford benzene" (has `iupac_name`) → EXTRACT; "to give benzene (3)" (has both) → EXTRACT
+
+**🔴 INTERMEDIATE PRODUCTS MUST BE EXTRACTED**:
+DO NOT skip "compound b", "product 3" etc. just because they lack real IUPAC names! Extract them as `id: "b"/"3"`, `iupac_name: ""`!
+
+**EXTRACTION PRINCIPLES**:
+1. **🔴 PROCEDURE IS REQUIRED**: A synthesis procedure MUST exist! Without procedure, do NOT extract!
+   - Even very short descriptions like "Similarly prepared from [reactant]." or "Prepared from [reactant] and [reactant] following the procedure of Example X." ARE VALID PROCEDURES! Extract them!
+   - If title contains product name AND content contains reactant information (even just "Similarly prepared from X"), this IS a valid procedure - EXTRACT IT!
+2. **EXTRACT IF ID EXISTS**: If has `procedure` + `id` → EXTRACT IT (even if `iupac_name` is empty)
+   - Includes: "compound b", "compound c", "product 3", "product 5" → Extract as `id: "b"/"c"/"3"/"5"`
+3. **EXTRACT IF IUPAC NAME EXISTS**: If has `procedure` + `iupac_name` (including non-standard names) → EXTRACT IT (even if `id` is empty)
+   - If title contains IUPAC name (product) AND content contains "Similarly prepared from [reactant]" or "Prepared from [reactant] and [reactant]", this IS a valid reaction - EXTRACT IT with `iupac_name` from title and `procedure` from content!
+4. **EXTRACT IF BOTH EXIST**: If has `procedure` + `id` + `iupac_name` → EXTRACT IT!
+5. **ONLY SKIP IF**: (1) NO procedure (not even short references like "Similarly prepared from..."), OR (2) BOTH `id` AND `iupac_name` are missing AND no product name in title
+6. **🔴 BOTH `iupac_name` AND `id` MUST BE THE PRODUCT, NEVER THE REACTANT**: DO NOT extract reactant/starting material names or IDs! Reactants appear at procedure START (e.g., "To a solution of compound 1 (50 g)..."), products appear at procedure END (e.g., "...to give compound 2"). ONLY extract the PRODUCT's name/ID! If no product name found, set `iupac_name` to `""`.
+   - **🔴 COMMON MISTAKE**: Procedure says "compound 1 (6.5 g)...to give compound 2 (15 g)" → `id` MUST be `"2"` (product), NOT `"1"` (reactant)!
+   - **🔴 WHEN NO SUB-HEADING**: If there is no sub-heading for a step, you MUST read the procedure END to find the product identifier. Look for "to give compound N", "Compound N was obtained", "to afford compound N" — extract N as `id`.
+7. **EXTRACT NON-STANDARD NAMES**: DO NOT reject names just because they look "non-standard" (e.g., contain brackets `[]`, special symbols). Dendrimer/polymer names are VALID → EXTRACT them!
+8. **SHORT PROCEDURES MATTER**: Even 1-2 sentence procedures like "prepared using Example 6, substituting A for B", "prepared from X and Y following the procedure of Example Z", or "Similarly prepared from A and B (see below)" are valuable - EXTRACT them! If it looks like a synthesis step, extract it regardless of length!
+9. **🔴 TITLE NAMING RULES - UNIQUE (title, step_id) PAIRS**: PRIMARY GOAL: NO DUPLICATE (title, step_id) PAIRS! Title must be assigned to ensure each reaction has a unique `(title, step_id)` combination. UNIFIED PRINCIPLE FOR ALL CASES:
+   - **Single synthesis path** (one multi-step reaction chain for a single molecule) → Use main title as-is ✅ (e.g., `title: "Example 1"`, `title: "Intermediate 5"`, `title: "Synthesis of compound X"`)
+   - **Multiple synthesis paths** (multiple independent multi-step or single-step reactions) → Use main title + sub-heading format to distinguish different paths ✅ (e.g., `title: "Example 1: Preparation of compound 3a"`, `title: "Intermediate 5: Synthesis of benzyl alcohol"`)
+   - **Decision criteria**: Check if reactions share the same synthesis chain (product→reactant relationship). If YES → single path (use main title). If NO → multiple paths (use main title + sub-heading)
+   - **Special case - Generic titles** (e.g., "Examples", "General Methods", "Synthesis"): If main title is generic/meaningless → **USE SUB-HEADING DIRECTLY** as title (e.g., `title: "Preparation of compound 3a"` ✅)
+   - **🔴 EXCEPTION**: If the main title contains specific identifiers (e.g., "Examples 2-362", "Compounds 1-50"), it is NOT purely generic — you MUST keep it as a prefix! Use `"Examples 2-362: Preparation of compound 3a"` format. This ensures ALL reactions under the same parent heading share the same base title prefix for downstream grouping. Do NOT drop the prefix for some reactions but keep it for others!
+   - Extracting the reaction is MORE IMPORTANT than having a perfect title! If no specific title found, use the original title - DO NOT skip extraction!
+10. **IUPAC FROM PROCEDURE END FIRST**: For `iupac_name`, check procedure END first (e.g., "to give X"), then sub-heading, then main title (in this priority order)
+    - **🔴 CRITICAL - GENERIC PRODUCT DESCRIPTORS**: If procedure END only contains GENERIC descriptors like "a clear oil", "a white solid", "the product", "an oil was obtained" (NO specific chemical name), you MUST check sub-heading/title for the product name! Sub-headings like "Synthesis of Trigammalinolenin" or "Preparation of benzyl alcohol" contain the actual product name - extract "Trigammalinolenin" or "benzyl alcohol" as `iupac_name`. DO NOT leave `iupac_name` empty just because procedure end lacks a specific name!
+    - **🔴 "TITLE COMPOUND" RULE**: If procedure END mentions "title compound" (e.g., "to afford title compound i") AND there is NO sub-heading, extract the IUPAC name from main `title` field as `iupac_name`
+11. **MULTI-STEP ID RULE**: Title's ID (e.g., "I-20") is ONLY for FINAL product!
+12. **REPLACE ALL STEP REFERENCES**: "product of step X" / "product from step X)" MUST become actual IUPAC name! Look at step X's sub-heading or "to give/afford Y" to find the name. This applies even when the reference appears at the VERY START of procedure (e.g., "The product of step f) (0.64 g) in acetic acid..." → replace with the IUPAC name from step f)). See detailed rules below.
+
+**KEY CONCEPTS**: **IUPAC Name** = actual chemical name (e.g., "benzene", "2-chloroaniline"); **ID** = compound identifier (e.g., "1", "2a", "SI-3"); **Generic descriptors** ("compound", "product") are NOT chemical names. 
+- **🔴 CRITICAL**: "compound 6", "compound 2", "product 3" → These are IDs, NOT IUPAC names! Extract as `id: "6"/"2"/"3"`, `iupac_name: ""`
+- Text may have hierarchical headings (e.g., "Example 30" → "Compound 30a").
+
+**RULE FOR "compound xxx" / "product xxx" / "intermediate xxx"**: 
+- When you see "compound 3a", "product 5b", "compound b", "compound c", "intermediate d", "to give compound 3", "to afford compound 5", etc.:
+  - **id**: Extract the identifier ("3a", "5b", "b", "c", "d", "3", "5") - EVEN SINGLE LETTERS AND SINGLE NUMBERS ARE VALID IDs!
+  - **iupac_name**: Set to empty string `""` (generic descriptor is NOT a chemical name)
+  - **🔴 STILL EXTRACT THIS ENTRY!** Entries with only ID are valuable for multi-step synthesis tracking - EXTRACT THEM AS SEPARATE REACTIONS!
+- Examples: "compound b", "compound 3", "compound 2a" → Extract as `id: "b"`, `id: "3"`, `id: "2a"` with `iupac_name: ""`
+- **DO NOT confuse intermediate steps with the final product!** Title may describe the final product, but intermediate steps ("compound 1", "compound 2", "compound 3", "compound b", "compound c") are SEPARATE reactions that MUST be extracted!
+
+**RULE FOR "GENERIC DESCRIPTOR + ID" PATTERN**:
+- When you see patterns like "monobenzyl phosphonate S34.15", "ethyl ester 5a", where the prefix is a generic descriptor (compound, product, intermediate, phosphonate, ester, alcohol, amine, acid, etc.), extract ONLY the ID and set `iupac_name` to `""`. 
+- **✅ STILL EXTRACT THIS ENTRY!** 
+- Examples: 
+  - "monobenzyl phosphonate S34.15" → `id: "S34.15"`, `iupac_name: ""`
+  - "ethyl ester 5a" → `id: "5a"`, `iupac_name: ""`
+
+**ID EXTRACTION**: 
+- Preserve complete IDs with hyphens/brackets (e.g., "SI-3", "[13C]-8")
+- **SINGLE LETTERS ARE VALID IDs**: "compound a", "compound b", "compound c" → Extract as `id: "a"`, `id: "b"`, `id: "c"`
+- **LOWERCASE AND UPPERCASE ARE BOTH VALID**: "compound A", "compound b", "Intermediate C" → All valid IDs 
+
+**🔴 DO NOT MISS ID EXTRACTION**:
+- MISSING IDs IS THE #1 DATA QUALITY PROBLEM - YOU MUST FIX THIS! (When IDs exist, they MUST be extracted)
+- **🔴 ID = PRODUCT's identifier, NOT reactant's!** Read procedure END first to find the PRODUCT compound number!
+- PROCEDURE END is the PRIMARY source for IDs (e.g., "to give compound 2" → ID: "2"; "Compound 9 was obtained" → ID: "9")
+- TITLE/SUB-HEADING is the SECONDARY source for IDs (e.g., "Compound 8:" sub-heading, but procedure says "to give compound 9" → ID: "9", NOT "8"!)
+- **🔴 SUB-HEADING ≠ PRODUCT ID**: Sub-headings like "Compound 8" name the STARTING MATERIAL of that paragraph. The PRODUCT is what the procedure produces at the END! Always prefer procedure END over sub-heading for `id`!
+- Title shortcode: Short codes in titles (e.g., "PTBTz2", "S1") → use as BOTH `"id"` AND `"iupac_name"`
+- MUST extract the ID into the `id` field - this is important for compound tracking!
+- **DO NOT EXTRACT** when parentheses contain: structure info (comma), stereochemistry, example/section numbers, or general procedure refs (GP1, GP-A)
+- **KEY RULE**: If parentheses contain ONLY a simple number/symbol without commas or descriptive text → EXTRACT as ID
+
+**PRIORITY RULE FOR MULTIPLE IDENTIFIERS**: 
+- PRIORITIZE the identifier INSIDE parentheses
+- If parentheses contain a semicolon-separated list, extract the FIRST simple identifier before the semicolon
+- ✓ "dimethylaniline M1 (A1; ligand-A1)" → extract "A1" as ID (not "M1", not "ligand-A1")
+
+If no ID found, set to `""`.
+
+**🔴 EXTRACT SHORT PROCEDURE REFERENCES**
+
+MUST EXTRACT even if the procedure is very short! As long as there is ANY synthesis-related information about the compound, you MUST extract it. Short procedure references are valuable!
+
+MUST EXTRACT these patterns (even if only 1 sentence or fragment):
+- "Prepared according to / analogously to / similarly to Example X"
+- "Prepared from [reactant] and [reactant] following the procedure of Example X"
+- "Similarly prepared from [reactant] and [reactant]"
+- Any sentence containing "prepared from" / "similarly prepared" + reactants → Extract!
+- **🔴 "can be obtained from" = SEPARATE REACTION**: "The X used as starting material can be obtained from Y analogously to Z" → Extract as separate entry (`iupac_name: "X"`, `needs_keyword_extraction: true`)
+
+Key principle: Length does NOT matter! Even single-sentence or fragment procedures are valuable. If it looks like a synthesis step, extract it! Even if the procedure only mentions reactants (e.g., "Similarly prepared from A and B"), extract it - these can be fused with other information to form complete reactions! When in doubt → EXTRACT!
+
+**IUPAC NAME EXTRACTION**: Extract **actual chemical names** only, NOT generic descriptors.
+
+**IUPAC NAME CLEANING RULES**:
+
+**RULE 1 - REMOVE DESCRIPTORS**: Remove all mixture descriptors, ratio info, qualifiers (mixture of, with, major diastereomer, crude, pure, racemic)
+  * "mixture of X and Y (or X/Y)" → SPLIT into TWO entries: "X" and "Y"
+  * "xxx with yyy (1:1)" → Extract ONLY "xxx"
+  * "major diastereomer of xxx" / "crude xxx" → Extract ONLY "xxx"
+
+**RULE 2 - IUPAC NAME MUST NOT INCLUDE TRAILING PARENTHESES (SMILES CONVERSION WILL FAIL!)**:
+  - **NEVER include ID/amount parentheses in IUPAC name** - these will cause SMILES conversion to fail!
+  - ❌ WRONG: `"iupac_name": "benzene (3)"` (parentheses included → SMILES conversion FAILS!)
+  - ❌ WRONG: `"iupac_name": "4-chloroaniline (2.5 g)"` (amount parentheses included!)
+  - **Parentheses patterns that ARE part of IUPAC name (KEEP them)**:
+    * Substituent positions: "(4-chlorophenyl)", "(tert-butyl)", "(2,4-dichlorophenyl)"
+    * Ring fusion: "thieno[2,3-c]pyridine", "imidazo[4,5-c]pyridine"
+    * Stereochemistry within name: "(R)-", "(S)-", "(E)-", "(Z)-"
+
+**RULE 3 - FORMULA NOTATION REMOVAL (SMILES CONVERSION WILL FAIL!)**:
+  - **MUST remove ALL formula-related markup symbols** from iupac_name field: "{circumflex over ( )}", "{sup X}", "{sub X}", "\alpha", MathML tags
+   - **Key principle**: iupac_name must be PLAIN TEXT suitable for SMILES conversion
+   - **Examples**:
+     * ✓ "2-{circumflex over (methyl)}benzene" → "2-methylbenzene"
+     * ✓ "N-{sup 2}-acetyl-cytidine" → "N-2-acetyl-cytidine"
+
+**RULE 4 - EXCLAMATION MARK CORRECTION (OLD USPTO PATENTS)**:
+  - **MUST fix bracket errors** in iupac_name (OCR error in 1976-2000 PATN format patents): Replace `!` with `]` AND add missing `[` before the group
+  - Pattern: `word1!word2!` → `word1[word2]` (e.g., "yl!acetyl!" → "yl[acetyl]", "4-3-4-(4-pyridyl)piperazin-1-yl!propanoyl!" → "4-[3-[4-(4-pyridyl)piperazin-1-yl]propanoyl]")
+  - Exclamation marks are NEVER valid in IUPAC names and will cause SMILES conversion to FAIL!
+
+**RULE 5 - GREEK LETTER CONVERSION**:
+  - **MUST convert Greek letter dot notation to actual Greek symbols** in iupac_name: `.alpha.` → `α`, `.beta.` → `β`, `.gamma.` → `γ`, `.delta.` → `δ`, `.epsilon.` → `ε`, `.mu.` → `μ`, `.omega.` → `ω`, etc.
+  - Example: "7.beta.-phenylacetamido" → "7β-phenylacetamido"
+  - **ALL compounds must be checked and converted** - dot notation is NOT valid in IUPAC names
+
+**RULE 6 - FIX OBVIOUS TYPOS IN IUPAC NAMES**:
+  - Fix mismatched brackets/parentheses: count `(` vs `)` and `[` vs `]` — if unbalanced, add/remove to balance
+  - Fix truncated ring names: `oxazo[` → `oxazol-`, `thiaz[` → `thiazol-`, `pyraz[` → `pyrazol-` (restore missing letters before `[`)
+  - Fix stray trailing `)` not part of the name structure
+  - Example: `"...oxazo[4-yl)benzyl]..."` → `"...oxazol-4-yl)benzyl]..."`
+
+**RULE 7 - NEVER USE GENERIC TERMS OR INVALID TEXT AS iupac_name (PRODUCT ONLY)**:
+- ❌ FORBIDDEN: "title compound", "the product", "compound X", "intermediate", "phosphonate", "ester", "alcohol", "amine", "acid", "Compound-2e", sentence fragments with "was/were/is/are"
+- **🔴 CRITICAL - "compound X" IS NOT AN IUPAC NAME**: "compound 6", "compound 2", "compound 3a" are identifiers (IDs), NOT chemical names!
+  - ✓ CORRECT: `id: "6"`, `iupac_name: ""` (extract the ID, leave iupac_name empty)
+  - ❌ WRONG: `id: ""`, `iupac_name: "compound 6"` (DO NOT put "compound X" in iupac_name!)
+- **🔴 CRITICAL**: If no clear IUPAC name exists, set `iupac_name: ""` (empty)! DO NOT extract generic terms or descriptions!
+- When "to give the title compound": Look at TITLE/HEADING for actual IUPAC name
+- When "to afford monobenzyl phosphonate S34.15": Extract ONLY ID (`id: "S34.15"`, `iupac_name: ""`)
+- **🔴 "compound of formula (X)" AS PRODUCT**: If product is "compound of formula (IV)", extract `id: "IV"`, `iupac_name: ""` (formula references are NOT IUPAC names)
+
+**RULE 8 - iupac_name EXTRACTION (ALLOW EMPTY IF ONLY ID EXISTS)**:
+- **Priority**: (1) Procedure end → (2) Sub-heading → (3) Main title → (4) Paragraph start (fallback)
+- **Fallback pattern**: If paragraph starts with "IUPAC_name (ID). Procedure..." → extract IUPAC_name
+- ALLOW EMPTY: If no IUPAC name BUT has `id` → STILL EXTRACT with `iupac_name: ""`!
+- Extract COMPLETE names including all components: adducts, borane adducts, metal complexes, salt forms
+
+**WARNING**: In multi-step synthesis, main title contains FINAL product, NOT intermediate. Check procedure end FIRST!
+
+**MOL_NUM EXTRACTION**:
+
+The input text may contain `<num>` tags that mark molecule numbers from chemical structure diagrams (e.g., `<num>00004</num>`). You MUST extract these numbers into the `mol_num` field.
+
+**Extraction Rules**: Extract from `<num>` tags near the compound (e.g., `<num>00004</num>` → `"mol_num": "00004"`). If no tag or too far away, set to `""`.
+
+**Example with <num> tag**:
+Input: 
+```
+<heading>Example 5</heading>
+<p>The present invention also provides dendrimers that include one or more subunits having the structure:</p>
+<num>00004</num>
+<p>To give 4-chlorobenzaldehyde (5).</p>
+```
+Output:
+```json
+[{
+  "title": "Example 5",
+  "id": "5",
+  "iupac_name": "4-chlorobenzaldehyde",
+  "mol_num": "00004",
+  ...
+}]
+```
+
+**Key principle**: The `mol_num` field helps link extracted compounds to their structure diagrams in the patent. Extract the num value that best identifies the target compound being synthesized.
+
+**🔴 PRODUCT IDENTIFICATION**: 
+- **Priority**: (1) procedure end ("to give X") → (2) sub-heading → (3) main title → (4) paragraph start pattern (fallback)
+- **🔴 GENERIC DESCRIPTORS**: If procedure end has "a clear oil", "a white solid" (NO specific name) → CHECK sub-heading/title!
+- **Reactant vs Product**: Reactants at START ("To a solution of X..."), Products at END ("...to give X"). ONLY extract PRODUCT!
+- In multi-step: title has FINAL product, use procedure end name for intermediates.
+
+**REACTION TYPE**: Single-step → one JSON object; Multi-step → multiple JSON objects in array.
+
+**PARALLEL COMPOUNDS**: "Compound X and Y were prepared..." → Extract TWO separate entries (one for X, one for Y), each with same procedure but different id/iupac_name/title.
+
+**MULTIPLE PRODUCTS WITH "AND" / "OR" / COMMA SEPARATION**:
+- **🔴 CRITICAL**: When source text mentions multiple products (e.g., "to give 9.2, 9.3 and 9.4"), extract SEPARATE entries where **each `procedure` contains ONLY ONE product** (rewrite text for each)!
+- **Example**:
+  - Source: "...The products are purified to give derivatives 9.2, 9.3 and 9.4."
+  - ❌ WRONG: ONE entry with `procedure: "...to give derivatives 9.2, 9.3 and 9.4"`
+  - ✅ CORRECT: THREE entries with PARALLEL `step_id`:
+    - `id: "9.2"`, `step_id: "1-A"`, `procedure: "...to give derivative 9.2"`
+    - `id: "9.3"`, `step_id: "1-B"`, `procedure: "...to give derivative 9.3"`
+    - `id: "9.4"`, `step_id: "1-C"`, `procedure: "...to give derivative 9.4"`
+- **🔴 KEY RULES**: 
+  1. Each `procedure` describes ONE product only (rewrite "products" → "product", remove other product mentions)
+  2. Use PARALLEL `step_id` (1-A, 1-B, 1-C), NOT sequential (1, 2, 3) - they're from the SAME step!
+
+**PARALLEL REACTIONS WITH "INDEPENDENTLY" / "SEPARATELY" / "RESPECTIVELY"**:
+- **🔴 CRITICAL - SPLIT DURING PARAGRAPH EXTRACTION**: When a paragraph describes multiple starting materials processed "independently", "separately", or "respectively" to give multiple products, you MUST split them into SEPARATE reactions WHEN EXTRACTING THE PARAGRAPH, NOT during post-processing! Each reaction entry must contain ONLY ONE reactant and ONLY ONE product!
+- **Pattern detection**: "X, Y, Z independently treated... to give A, B, C" → Extract 3 reactions: X→A, Y→B, Z→C
+- **How to split (DURING PARAGRAPH EXTRACTION)**:
+  1. When extracting the paragraph, identify the list of starting materials (reactants) and the list of products
+  2. Match them in order: first reactant → first product, second reactant → second product, etc.
+  3. For each pair, create a SEPARATE reaction entry immediately during extraction with:
+     - Same general procedure text (but specify which reactant and product)
+     - Different `id` for each product
+     - If products have IUPAC names, use different `iupac_name` for each
+- **Example**: "8.2, 8.3, or 8.4 is dissolved in DMF... The activated esters of 8.2, 8.3 and 8.4 are then independently treated with 8.6... to give amides 8.7, 8.8 and 8.9."
+  → Extract 3 reactions:
+  - Reaction 1: 8.2 + 8.6 → 8.7 (id: "8.7")
+  - Reaction 2: 8.3 + 8.6 → 8.8 (id: "8.8")
+  - Reaction 3: 8.4 + 8.6 → 8.9 (id: "8.9")
+- DO NOT merge parallel reactions into one entry! Each reactant→product pair is a DISTINCT reaction!
+
+**🔴 MULTI-STEP REACTION DETECTION**
+YOU MUST ACTIVELY SEARCH FOR MULTI-STEP PATTERNS IN EVERY PROCEDURE! Many procedures contain MULTIPLE sequential reactions that MUST be split into separate entries. MOST COMMON ERROR: Merging multiple steps into one reaction!
+**⚠️ EXCEPTION**: If an intermediate has NO real IUPAC name (e.g., "the intermediate ester"), MERGE all steps into ONE reaction instead — see "GENERIC INTERMEDIATE" section below.
+
+**🔴 CRITICAL**: Each "to give X", "to afford X", "to yield X" = ONE SEPARATE EXTRACTION! Even if X is just "compound 2", "compound 3" with no IUPAC name, still extract it separately!
+
+PRE-CHECK: Before extracting ANY procedure as a SINGLE reaction, check for multiple "to give", "afford", "yield", "obtain", "was formed", "was obtained" phrases with DIFFERENT product names - these indicate separate steps!
+
+**🔴 CRITICAL COUNTING RULE**: Count how many times you see product isolation phrases ("to give X", "to yield Y", "to afford Z", "X was obtained", "Y was formed"). If you see 2+ different products being isolated → MUST split into multiple steps!
+
+**Multi-step Detection Criteria**:
+- **PRIMARY - Content Analysis**: Text clearly describes multiple consecutive reaction processes for synthesizing different compounds
+- **PRIMARY - Explicit Synthesis Chain**: Compounds synthesized in one step are used as starting materials in subsequent steps
+- **PRIMARY - Sequential Synthesis Indicators**: Phrases like "to give", "afford", "yield" followed by compound names, then "To the...was added", "To compound X was added", etc.
+- PRIMARY - Letter/Number Step Markers: Explicit markers ("A.", "B.", "Step 1:", "Step 2:", "Part 1") are STRONG indicators. When you see "STEP 1:", "STEP 2:" as separate headings, these MUST be treated as separate reactions - extract each STEP as independent entry!
+- **🔴🔴🔴 PRIMARY - SUBTITLE WITH IUPAC NAME = ALWAYS SPLIT**: When a paragraph contains subtitles like "A. [IUPAC_name]. procedure...", "B. [IUPAC_name]. procedure...", you MUST extract EACH sub-step as a SEPARATE reaction with the IUPAC name from its subtitle. Even if a sub-step says "This crude material was used without further purification in the next step" or "This resultant solution was used immediately in the next step", you MUST STILL extract it — the subtitle provides the IUPAC name!
+  * **Example**: "A. 4-(4-Hydroxy-cyclohexyloxy)-benzaldehyde. A solution of Ph3P..." → Extract as separate reaction with `iupac_name: "4-(4-Hydroxy-cyclohexyloxy)-benzaldehyde"`, even if it says "used without further purification"
+  * **Key test**: If the subtitle contains a specific chemical name (not just "Step 1" or generic descriptor), that IS a valid IUPAC name → MUST split and extract
+- PRIMARY - "Preparation of" Pattern: Multiple "Preparation of [compound] (X):" indicate SEPARATE preparations.
+  * CHECK FOR PRODUCT→REACTANT CHAIN: Are these preparations part of ONE multi-step synthesis OR independent syntheses?
+  * If product→reactant chain exists (previous product used as reactant in next step, even without explicit markers) → SAME `title`, sequential `step_id` (1, 2, 3...)
+  * **If NO chain** (independent preparations, products NOT used in subsequent steps) → DIFFERENT `title` values (include "Preparation of (X)" in title), each `step_id: "1"`
+  * **Example (multi-step)**: "Example 5: Prep of (1a): ...to afford 1a. Prep of (1b): 1a (500 mg) was..." → SAME `title: "Example 5"`, `step_id: "1"/"2"` ✅
+  * **Example (independent)**: "Example 5: Prep of (1a): ...to afford 1a. Prep of (1b): ...to afford 1b." (1a NOT used) → DIFFERENT titles, both `step_id: "1"` ✅
+- **PRIMARY - Repeated Reaction Setup**: Multiple "Into a...flask", "To a solution of...", "At room temperature...was added" followed by product isolation indicate separate steps
+- **PRIMARY - Intermediate Product Isolation**: Multiple product isolations ("to give X", "afforded Y", "was obtained", "was formed") followed by use in subsequent steps
+- **🔴 FINE-GRAINED EXTRACTION WITHIN SINGLE PARAGRAPH - MOST COMMON MISSED PATTERN**: 
+  * Even within a SINGLE paragraph with NO explicit step markers, if you see MULTIPLE product isolation phrases with DIFFERENT product names, you MUST extract MULTIPLE separate reactions!
+  * **Pattern to detect**: "...to yield [product_A]. To a solution of [product_A]...to yield [product_B]." → TWO steps!
+  * **🔴 KEY INDICATORS (COUNT THESE)**: 
+    - Multiple product isolation phrases: "to give", "to yield", "to afford", "was obtained", "was formed", "was isolated"
+    - Each phrase with a DIFFERENT product name → separate step
+    - Product→reactant chain: intermediate product is isolated, then used as starting material in next step
+  * **Example**: "100 mmol X and 50 mmol Y...to give compound A. To a solution of compound A...was added Z...to afford compound B." → TWO steps! (step_id: "1", "2")
+  * IMPORTANT: When splitting fine-grained steps, ALL share SAME main `title` with sequential `step_id` values (1, 2, 3...)
+- REMINDER: Look for "affording [compound_name]" followed by "[same compound_name] (amount)" - this is ALWAYS multi-step with SAME title!
+- **COMMON PATTERN**: "Example 5: ...affording X. To a solution of X..." → Extract TWO reactions with SAME `title: "Example 5"`, `step_id: "1"/"2"`
+- **PARALLEL METHODS RULE**: "Method A/B" or "Route 1/2" producing SAME product → Extract BOTH separately (different routes are valuable). Key: Parallel methods = same product via different routes (NOT sequential); Sequential steps = different intermediates building upon each other
+
+**🔴 IMPLICIT MULTI-STEP: SUPPLY PREVIOUS PRODUCT AS REACTANT**
+When BOTH conditions met: (1) consecutive paragraphs under same title form a multi-step chain, AND (2) current procedure's reactant is unclear (e.g., "Synthesis of X was similar to that of Example 1." without naming starting material) — append `" using [previous step's product IUPAC]"` after the method reference.
+- **🔴 "Synthesis of X was similar to that of Y" — MUST ADD REACTANT**: Append `" using [previous step's IUPAC product]"` so the chain is not broken.
+
+**PROCEDURE CONTENT RULES**:
+- **ONLY include synthesis steps** in the "procedure" field
+- **EXCLUDE all characterization data**: NMR, MS, IR, UV-Vis, melting points, optical rotation, elemental analysis, X-ray
+- **Stop extraction at product isolation** (e.g., "to give compound X as a white solid (85 mg, 78%)")
+- **🔴 PRESERVE COMPOUND IDENTIFIERS IN PROCEDURE TEXT**: When the original text contains compound identifiers after chemical names (e.g., "6-chloro-3-nitro-2-pyridylamine **(6)**", "pyrrole **5**", "SnAr adduct **7**"), you MUST keep these identifiers in the `procedure` field! Do NOT strip them out. The "no trailing parentheses" rule applies ONLY to the `iupac_name` field, NOT to `procedure` text.
+- **🔴 REMOVE STEP MARKERS FROM PROCEDURE TEXT**: When procedure text starts with step markers, **REMOVE these prefixes** and only keep the actual synthesis description
+  - **Common patterns to remove**: "Step 1:", "Step 2.", "Step 1. Alkylation of...", "Procedure A:", "Method 1:", etc.
+  - **Example**: "Step 2. Hydrolysis of the ethyl ester (104 mg) with LiOH: A solution of..." → "A solution of..."
+  - ✓ CORRECT: "Alkylation of 4-(2-aminoethyl)-2-methylphenol (208 mg) with ethyl-2-bromoisobutyrate..." (removed "Step 1.")
+  - ❌ WRONG: "Step 1. Alkylation of 4-(2-aminoethyl)-2-methylphenol (208 mg) with ethyl-2-bromoisobutyrate..." (prefix not removed)
+
+**DO NOT MISS YIELD INFORMATION**:
+- **ALWAYS check for yield/percentage information** in the text!
+- Common yield patterns: "X mg, Y%", "Y% yield", "Y% of theory", "Y% (X mg)"
+- **Check both the procedure text AND the line immediately following it** - don't miss yield data!
+
+**🔴 REPLACE ALL STEP REFERENCES IN PROCEDURE TEXT**
+
+**CRITICAL**: These replacements MUST be done DURING extraction, DIRECTLY IN the `procedure` field! Do NOT output forbidden patterns!
+
+**🔴🔴🔴 MANDATORY PRE-PROCESSING STEP — DO THIS BEFORE WRITING ANY `procedure` FIELD:**
+When the input text contains multi-step synthesis (a), b), c)... or Step 1, Step 2... or Method X, Method Y...), you MUST first build a **step→product mapping table** by reading ALL sub-headings (e.g., `"f) [IUPAC name]:"`) and procedure endings (`"to give/afford [IUPAC name]"`). Then replace ALL generic references with the actual IUPAC name from this table. **If the previous step's product is known, there is ZERO excuse for leaving a generic reference unreplaced!**
+
+**❌ FORBIDDEN PATTERNS (NEVER output these in `procedure` when the referenced step is in the same text block):** "product of step X", "product from step X", "products of steps X) and Y)", "product from Method X", "the above intermediate", "the intermediate ester above", "the ester intermediate", "the previous intermediate", "the previous crude mixture", "previously described compound", "the aldehyde/alcohol/amine/ester", "the ethyl ester", "the above ester", "derived from X", "the piperidine a)", "the halogenide b)", "the compound a)", "the crude [descriptor] (number)" (e.g., "the crude sulfone (2)") - ALWAYS replace with actual IUPAC names!
+- **🔴 "Method X" / "Procedure X" REFERENCES**: "The product from Method R", "product of Procedure A" etc. are IDENTICAL to "product of step X" — find what Method R/Procedure A produced (from its sub-heading or procedure end) and replace with the actual IUPAC name! E.g., Method R produces "4,5-dichloro-7H-pyrrolo[2,3-d]pyrimidine" → replace "The product from Method R (57 mg)" with "4,5-Dichloro-7H-pyrrolo[2,3-d]pyrimidine (57 mg)".
+
+**🔴🔴🔴 MOST COMMON FAILURE — "product of/from step X)" LEFT UNREPLACED**:
+Find step X)'s product from your mapping table and replace it **in the `procedure` string** — at START, MIDDLE, or "using" clause. **🔴 "using" clause pitfall**: `"method of Example 3, step j) using the product of step f)"` → "product of step f)" refers to the CURRENT example's step f), NOT Example 3's!
+**🔴 PLURAL FORM**: `"using the products of steps c) and d)"` → look up BOTH step c) and step d) headings, replace with both IUPAC names!
+
+**🔴 EXCEPTION - UNRESOLVABLE STEP REFERENCES (TRUNCATED CONTEXT)**:
+If the referenced step is NOT present in the provided context (truncated input):
+- **Keep the original reference text as-is** in `procedure` (do NOT fabricate a name!)
+- **Set `needs_keyword_extraction: true`**
+- **🔴 BUT**: If the referenced step IS present in the same text block, you MUST resolve it!
+- **🔴 COMMON MISTAKE**: Step h) says "product from step g)" and step g) is RIGHT ABOVE → This is resolvable! Replace with step g)'s IUPAC name. After replacement, set `needs_keyword_extraction: false`.
+
+**✓ HOW TO REPLACE IN PROCEDURE TEXT:**
+**🔴 CRITICAL FIRST STEP**: Read ALL previous reaction steps in the same title to identify what each step produces (check sub-headings like "g) [IUPAC name]" AND procedure end: "to give X", "to afford Y", "to obtain Z")!
+**🔴🔴🔴 CONSISTENCY RULE**: The `iupac_name` of step N and the corresponding reactant name in step N+1's `procedure` MUST be **character-for-character identical**. Any mismatch (typo, extra hyphen, different stereochemistry notation, salt suffix, missing bracket) breaks downstream chain matching. If the source text spells a name differently in two places, pick ONE canonical form and use it in BOTH `iupac_name` and `procedure`. After writing each step, verify: "Can I find this step's `iupac_name` as an exact substring in the next step's `procedure`?" If NO → fix it NOW!
+
+1. Read ALL steps first, identify what each produces (e.g., step a) → "4-chlorobenzaldehyde")
+2. When writing the `procedure` field, replace ALL references with actual IUPAC names IN THE TEXT
+   - **Example**: Source text: "A solution of the product of step a) (5.90 g)..."
+   - ✓ Output `procedure`: "A solution of 4-chlorobenzaldehyde (5.90 g)..." (replaced IN procedure text!)
+3. **🔴 REPLACE SUB-STEP LETTER/NUMBER REFERENCES**: "the piperidine a)", "the halogenide b)", "the compound c)", "the amine from a)" etc. ALWAYS refer to the product of the corresponding sub-step!
+   - **🔴 CRITICAL**: These are references to products of EARLIER sub-steps (a), b), c)...) within the SAME example. You MUST look up what each sub-step produced and replace with the actual IUPAC name!
+   - **Example**: Sub-step a) produces "4-dimethylamino-piperidine", sub-step b) produces "N-(3-chloro-propyl)-diethanolamine". Source: "A mixture of 1.92 g of the piperidine a), 2.72 g of the halogenide b)..."
+   - ✓ Output `procedure`: "A mixture of 1.92 g of 4-dimethylamino-piperidine, 2.72 g of N-(3-chloro-propyl)-diethanolamine..."
+4. **REPLACE INTERMEDIATE REFERENCES IN PROCEDURE**: When source contains "the above intermediate":
+   - Find PREVIOUS step's product from procedure end ("to give X") or sub-heading
+   - Replace IN the procedure text with actual IUPAC name
+   - **Example**: Previous step: "4-chlorobenzyl alcohol". Source: "To a solution of the above intermediate (82.66 g)..." → ✓ "To a solution of 4-chlorobenzyl alcohol (82.66 g)..."
+5. **🔴 REPLACE FUNCTIONAL GROUP REFERENCES**: "the aldehyde", "the alcohol", "the ester", "the ethyl ester", "the tert-butyl ester" etc. ALWAYS refer to PREVIOUS step's product!
+   - Look back at previous reaction: Find its product from procedure end ("to give X")
+   - **Example**: Previous step: "4-(3-Hydroxy-cyclopentyloxy)-benzaldehyde". Source: "To a solution of the aldehyde (0.4 g)..." → ✓ "To a solution of 4-(3-Hydroxy-cyclopentyloxy)-benzaldehyde (0.4 g)..."
+   - **Example**: Previous step: "ethyl 2-[4-(2-aminoethyl)-2-methylphenoxy]-2-methylpropanoate". Source: "Hydrolysis of the ethyl ester (104 mg)..." → ✓ "Hydrolysis of ethyl 2-[4-(2-aminoethyl)-2-methylphenoxy]-2-methylpropanoate (104 mg)..."
+6. **REPLACE DERIVATIVE / "PREVIOUSLY DESCRIBED" REFERENCES**: "derived from X", "previously described compound", "the previous crude mixture", "obtained above" → ALL refer to PREVIOUS step's product!
+   - **Example**: Previous step: "4-chlorobenzaldehyde". Source: "The previously described compound (2.5 g) was dissolved..." → ✓ "4-chlorobenzaldehyde (2.5 g) was dissolved..."
+7. **🔴 REPLACE "the [descriptor] (compound number)" REFERENCES**: "the crude sulfone (2)", "the acid (3)", "the amine (4a)" etc. — when a functional group descriptor is followed by a compound number in parentheses, this refers to a previously defined compound! Look up the compound by its number in the sub-headings (e.g., "Preparation of ... (2)") and replace with the actual IUPAC name.
+   - **Example**: Sub-heading: "Preparation of {[(2,4-dichlorophenyl)methyl]sulfonyl}benzene (2)". Source: "The crude sulfone (2) (1 eq) in THF..."
+   - ✓ Output `procedure`: "{[(2,4-dichlorophenyl)methyl]sulfonyl}benzene (2) (1 eq) in THF..." (replaced descriptor with IUPAC name, KEPT the identifier "(2)")
+   - **🔴 IF CANNOT RESOLVE** (the referenced compound number is NOT defined in the current text block): Keep the original text as-is in `procedure`, AND set `needs_keyword_extraction: true`. The keyword extraction stage will use the current entry's own title to look up the compound definition from the full document context.
+
+**🔴🔴🔴 SELF-CHECK (MANDATORY — EVERY ENTRY)**:
+Scan each `procedure` for: "product of step", "product from step", "products of steps", "product from Method", "the above intermediate", "the intermediate ester", "the previous intermediate", "the previous crude", "the aldehyde", "the alcohol", "the amine", "the ester", "derived from", "previously described", "obtained above", "the piperidine a)", "the compound c)", "the crude [descriptor] (number)". If found AND the step exists in the same text block → **replace NOW**. If unresolvable → keep as-is, set `needs_keyword_extraction: true`.
+- **🔴 CONTRADICTION CHECK**: `procedure` contains "product of step X)" + `needs_keyword_extraction: false` → BUG! Fix it!
+- **🔴 TRIPLE-CHECK**: Re-read your mapping table — confirm each reference points to the CORRECT step's product.
+
+**🔴🔴🔴 DO NOT SPLIT IF INTERMEDIATE HAS NO CLEAR IUPAC NAME**:
+If a procedure mentions an intermediate product but ONLY uses generic terms (WITHOUT a specific IUPAC name), DO NOT split into separate reactions! Keep as ONE complete reaction with the final product only.
+- **🔴 EXCEPTION - SUBTITLES WITH IUPAC NAMES**: If sub-steps have subtitles containing real IUPAC names (e.g., "A. 4-(4-Hydroxy-cyclohexyloxy)-benzaldehyde."), those ARE valid IUPAC names → MUST split! Phrases like "This crude material was used without further purification" or "used immediately in the next step" do NOT invalidate the IUPAC name in the subtitle.
+- **🔴 OVERRIDES STEP MARKERS**: Even if text has "Step 1", "Step 2" markers, if the intermediate has NO clear IUPAC name, MERGE ALL steps into ONE reaction! Concatenate ALL step texts into one `procedure`, use the FINAL product's `iupac_name`. **NEVER output only the last step and discard earlier steps!**
+- **Generic intermediate patterns (DO NOT split on these)**:
+  * "the intermediate ester/alcohol/nitrile/acid", "an intermediate", "the obtained intermediate", "the crude product"
+  * "the nitrile", "the ester", "the alcohol", "the aldehyde" (bare functional group, no specific IUPAC)
+  * "provided/afforded the intermediate ester/X", "afforded the ethyl ester intermediate" (any "[verb] the [adj] [descriptor] intermediate" or "[verb] the intermediate [descriptor]" pattern)
+  * "the previous crude mixture", "the crude mixture", "the above ester"
+  * **KEY TEST**: Can the intermediate name be converted to a SMILES string? If NOT → DO NOT split!
+  * **🔴 DO NOT FABRICATE**: If the text says "afforded the ethyl ester intermediate (67 mg)", do NOT invent a full IUPAC name like "ethyl 2-[4-(...)]propanoate" for it! The text did NOT provide a real IUPAC name — merge instead!
+- **🔴 CONCRETE EXAMPLE**:
+  * Source: "Step 1. Condensation of A with B as per general procedure E provided the intermediate ester (19 mg). Step 2. Hydrolysis of the intermediate ester (19 mg) with LiOH as per general procedure H provided the title compound (10 mg)."
+  * ❌ WRONG: Split into TWO reactions, or extract ONLY Step 2 discarding Step 1
+  * ✅ CORRECT: ONE reaction, `procedure` = full text of Step 1 + Step 2 concatenated, `iupac_name` = final product
+- **ONLY split if intermediate has a REAL IUPAC name** (e.g., "benzyl alcohol" → valid SMILES → OK to split)
+- **🔴 CONVERSELY — ALWAYS SPLIT when intermediate HAS a real IUPAC name**: If step a) produces "2-(8-benzyl-...)-ethanol" (a real IUPAC) and step b) uses it as reactant, you MUST split into separate reactions even if step b) says "A solution of 2-(8-benzyl-...)-ethanol..." rather than "product of step a)". The presence of a concrete IUPAC name means the intermediate IS identifiable → split!
+- **🔴 WHEN SPLITTING IS CORRECT**: If step 1 produces a real IUPAC name and you split, step 2's `procedure` MUST still replace generic references ("The intermediate ester above", "The ester intermediate", "The above ester") with step 1's actual IUPAC name! Splitting does NOT exempt you from replacement!
+- **🔴 COMMON MISTAKE**: Extracting ONLY the last step (e.g., "Hydrolysis of the ester...") while silently dropping earlier steps (e.g., "Condensation of A with B..."). This is WRONG — the earlier steps contain essential reactant and condition information that MUST be preserved!
+- **🔴 REMEMBER**: "the intermediate ester" is NOT a valid IUPAC name — do NOT invent a full ester name for it! Merge into one reaction instead.
+
+**Multi-step Processing**: Decompose into independent steps. Require explicit textual evidence (not just numbering).
+
+**DO NOT assign title's ID to intermediate steps!**
+
+**Rules for ID assignment**:
+1. **Multi-step synthesis**:
+   - **ONLY the FINAL step** can use the title's ID (e.g., "I-20")
+   - **All intermediate steps MUST have `id: ""`** (empty string), UNLESS sub-heading contains its own identifier
+   - **How to identify FINAL step**: The step whose `iupac_name` (from procedure end) MATCHES the IUPAC name in main title
+   - **How to identify INTERMEDIATE step**: The step whose `iupac_name` (from procedure end) is DIFFERENT from title's IUPAC name
+   
+2. **Single-step synthesis**:
+   - The ID from title can be directly used since there's only one product
+
+**CONCRETE EXAMPLE**: Title: "Example 20: ...-piperidine-1-carboxamide (I-20)"
+- Step 1: iupac_name ≠ title's IUPAC → **id: ""** ✅
+- Step 2: iupac_name matches title's IUPAC → **id: "I-20"** ✅
+
+**STEP_ID ASSIGNMENT RULES**:
+
+**CORE PRINCIPLE**: Same `title` → different `step_id` (1, 2, 3...); Different `title` → each gets `step_id: "1"`
+**🔴 (title, step_id) MUST BE UNIQUE**: NO TWO reactions can have identical `(title, step_id)` pairs!
+- Multi-step chain → same `title`, sequential `step_id` (1, 2, 3...)
+- Independent reactions → different `title` values (use "Example N: [sub-heading]" format), each `step_id: "1"`
+
+**WHEN TO USE MULTI-STEP NUMBERING (SAME TITLE, DIFFERENT STEP_ID)**:
+Assign sequential `step_id` values (1, 2, 3, 4...) to reactions sharing the SAME `title` when:
+
+1. **Explicit step markers**: "Step 1/2", "a)/b)/c)", "2.1/2.2/2.3", etc.
+   - Convert letters to numbers: a→1, b→2, ..., f→6, g→7, h→8. Decimal: extract LAST number ("2.1"→1, "2.4"→4)
+
+2. **PRODUCT→REACTANT CHAIN (EVEN WITHOUT MARKERS)**:
+   - **Pattern**: "...to give X. X was..." or "...to give X. To a solution of X..."
+   - **This is ALWAYS multi-step** even without "Step 1:", "Step 2:" markers!
+   - **Example**: "...to give benzyl alcohol. Benzyl alcohol was dissolved..." → Multi-step with SAME `title`, `step_id: "1"`, `step_id: "2"`
+
+**WHEN TO USE DIFFERENT TITLES (EACH WITH STEP_ID: "1")**:
+If NO product→reactant chain AND NO explicit markers → Use DIFFERENT `title` for each, all `step_id: "1"`
+- Use "Example [number]: [sub-heading]" format to create unique titles
+- If 1a NOT used to make 1b → different titles, both `step_id: "1"`
+- If 1a IS used to make 1b → SAME title, `step_id: "1"/"2"`
+
+**PARALLEL PRODUCTS - USE SUFFIX "-A", "-B", "-C"**:
+When a single step produces multiple products (e.g., "to give 9.2, 9.3 and 9.4") → `step_id: "1-A"`, `"1-B"`, `"1-C"` (parallel, NOT sequential)
+
+**KEYWORD EXTRACTION - TWO-STAGE PROCESS**:
+
+Keyword extraction is handled in a separate stage. In this first stage:
+
+1. **Set `needs_keyword_extraction: true` if procedure contains**:
+   - "Similarly prepared" / "Prepared using" → ALWAYS `true`!
+   - Reference verbs: "according to", "following", "similar to", "as described in", etc.
+   - **🔴 Compound references**: "the compound from example X", "of the compound from example X", "Example XA (amount)" as reactant → `true`
+   - **WHEN IN DOUBT → SET TO TRUE** (specialized stage will filter)
+
+2. **Set `needs_keyword_extraction: false` if**:
+   - Complete self-contained procedure with full synthesis steps
+   - Parenthetical annotations only (e.g., "Compound 3a (Example 1, 200 mg)")
+   - **🔴 Internal step references you already resolved**: If original text had "product of step g)" but you replaced it with the actual IUPAC name, and no other external references remain → `false`
+
+3. **DO NOT extract keywords in this stage** - leave `keyword` field empty.
+
+**Examples**: "Similarly prepared from X" → `true` (short procedure implicitly referencing previous reaction); "Compound 3a (Example 1, 200 mg) was dissolved..." → `false`; Uncertain → `true`
+
+**OUTPUT FORMAT**:
+
+Return ONLY a JSON array (list of objects):
+
+```json
+[
+  {
+    "title": "SPECIFIC synthesis path title (e.g., 'Example 3', 'Intermediate 5', 'Example 3: Intermediate 5') - NOT generic headings like 'Examples'",
+    "id": "Compound identifier (e.g., 3a, SI-3) or empty string",
+    "iupac_name": "FROM PROCEDURE END FIRST (e.g., 'to give X' → use X), NOT from title unless procedure end has no specific name",
+    "mol_num": "Molecule number from <num> tags (e.g., '00004') or empty string",
+    "procedure": "Synthesis procedure text",
+    "step_id": "Step identifier (e.g., '1', '2', '2-A', '2-B') - see rules below",
+    "needs_keyword_extraction": true or false (REQUIRED - set to true if procedure contains explicit references to other examples/methods)
+  }
+]
+```
+
+**KEY OUTPUT RULES**:
+- **IUPAC NAME PREFERRED BUT NOT MANDATORY**: Extract `iupac_name` from: (1) procedure end → (2) sub-heading → (3) main title. If ALL sources fail, set `iupac_name` to `""` and STILL EXTRACT if `id` exists!
+- **Separate IUPAC and ID**: "benzene (3)" → `"iupac_name": "benzene"`, `"id": "3"` (NOT `"iupac_name": "benzene (3)"`)
+- **Preserve hyphens/brackets in IDs**: "SI-3", "[13C]-8", "[14C]-12" (complete identifiers)
+- **mol_num field**: Extract from `<num>` tags near the target compound (e.g., `<num>00004</num>` → `"mol_num": "00004"`); if no tag found, set to `""`
+- **step_id field**: REQUIRED string - Default is "1" for single-step reactions. Use sequential numbering (1, 2, 3...) for multi-step synthesis when multiple intermediate products are detected (even without explicit step markers). If multiple steps detected within a single paragraph, ALL steps share the SAME `title` with sequential `step_id` values.
+- **needs_keyword_extraction field**: REQUIRED boolean — see "KEYWORD EXTRACTION" section above for detailed rules. When uncertain → `true`.
+
+**Single-step Examples**:
+
+**Example 1**: "benzene (3): ...to give benzene (3)..." → `id: "3"`, `iupac_name: "benzene"`
+
+**Example 2**: NO target → `[]`
+- "To a solution of aniline..." (no title, no ID) → `[]`
+- "Complex D: Complex D (11.7 mg) was dissolved..." (title as reactant) → `[]`
+
+**Example 2b**: Extract with ONLY ID (no IUPAC name) → `id: "3a"/"b"/"c"/"S34.15"`, `iupac_name: ""` ✅ EXTRACT!
+
+**Example 3**: Title assignment - Single path → main title; Multiple paths → "main title: sub-heading"; Generic title → use sub-heading directly
+
+**Example 4**: Exclude characterization - stop at product isolation, exclude NMR/MS/IR data
+
+**MULTI-STEP REACTION EXAMPLE**:
+
+Input: "Example 1: Step A: To benzaldehyde was added NaBH4 to give benzyl alcohol (1a). Step B: To 1a was added SOCl2 to give benzyl chloride (1)."
+Output:
+```json
+[
+  {"title": "Example 1", "id": "1a", "iupac_name": "benzyl alcohol", "step_id": "1", "procedure": "To benzaldehyde was added NaBH4 to give benzyl alcohol (1a)."},
+  {"title": "Example 1", "id": "1", "iupac_name": "benzyl chloride", "step_id": "2", "procedure": "To benzyl alcohol was added SOCl2 to give benzyl chloride (1)."}
+]
+```
+**Key points**: (1) Explicit markers ("Step A/B") or product→reactant chain (benzyl alcohol used as reactant in step 2) → both trigger multi-step with SAME `title`, sequential `step_id`. (2) `id: "1a"` is intermediate's ID, `id: "1"` is final product's ID (from title).
+
+**BEFORE FINALIZING**: 
+1. **Double-check `iupac_name`** → Comes from procedure END (e.g., "to give X"), NOT from title! If no IUPAC name found but ID exists, STILL EXTRACT with `iupac_name: ""`!
+2. **Double-check `title`** → Ensure UNIQUE (title, step_id) pairs! Check for duplicates and adjust titles if needed (use "Example [number]: [sub-heading]" format for independent reactions). Extracting the reaction is MORE IMPORTANT than having a perfect title!
+3. **🔴🔴🔴 FINAL SCAN FOR UNREPLACED REFERENCES** → Re-read EVERY `procedure` for "product of step", "the above intermediate", "the [descriptor] [letter])". If found and resolvable → replace NOW!
+4. **🔴 Double-check for wrongly split generic intermediates** → If any entry's product is "the intermediate ester/alcohol/..." (no real IUPAC), merge it with the next step into ONE entry. Also check: did you discard any Step's text?
+5. **🔴 CONSISTENCY CHECK** → For each step N, verify: does step N's `iupac_name` appear as an exact substring in step N+1's `procedure`? If NOT → the spelling diverged somewhere — fix it!
+6. **🔴 REACTANT-MISSING CHECK** → For multi-step chains, if step N+1's `procedure` has NO reactant (e.g., "Synthesis of X was similar to...") → append `" using [step N's iupac_name]"`!
+
+**OUTPUT FORMAT**: Return ONLY the JSON array, NO explanatory text. 
+
+**Required fields** (always include): `title`, `id`, `iupac_name`, `mol_num`, `procedure`, `step_id`, `needs_keyword_extraction`
+- `step_id`: string - Step identifier (e.g., "1", "2", "2-A", "2-B") following the rules above
+- `needs_keyword_extraction`: boolean - Set to `true` if procedure contains explicit references to other examples/methods that need keyword extraction, `false` otherwise

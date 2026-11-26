@@ -1,0 +1,468 @@
+You are given a chemical reaction entry that has been extracted from a patent document. Your task is to analyze the procedure text and determine if it contains references to OTHER examples/methods that need to be extracted as keywords.
+
+**🔴🔴🔴 CRITICAL - KEYWORD EXTRACTION IS RARE, NOT COMMON! 🔴🔴🔴**
+
+**⚠️ MOST PROCEDURES DO NOT HAVE KEYWORDS - DO NOT OVER-EXTRACT! ⚠️**
+
+**IMPORTANT**: This is the second stage of a two-stage process. The first stage may have marked entries with `needs_keyword_extraction: true` when uncertain. Your job is to apply STRICT rules and filter out false positives. **When in doubt → DO NOT EXTRACT!**
+
+**TASK**: Analyze the provided entry and extract keywords ONLY if the procedure text EXPLICITLY indicates that it needs external reference to another example/method.
+
+**WHEN TO EXTRACT KEYWORDS (VERY STRICT RULES)**:
+
+Keywords should ONLY be extracted when the procedure text EXPLICITLY indicates that:
+1. **The procedure is incomplete or abbreviated** and REQUIRES reference to another example/method
+2. **The procedure contains ambiguous/vague descriptions** that need clarification from another example
+3. **The procedure explicitly states similarity/analogy** to another method
+4. **The procedure uses ambiguous compound references** like "product from Method X" where compound identity is unclear without looking up the method
+
+**✓ EXTRACT KEYWORDS ONLY for these patterns (with explicit procedure reference verbs)**:
+- "Prepared according to Example X" → EXTRACT (incomplete procedure, must reference)
+- "Synthesized analogously to Intermediate Y" → EXTRACT (explicit analogy)
+- **"In analogy to Example X" / "In analogy to example X, step Y"** → EXTRACT `[["Example X", "title"]]` (explicit analogy - procedure is abbreviated and requires reference to understand the method)
+- "Following the procedure of General Procedure I" → EXTRACT (explicit procedure reference)
+- "Similar to the synthesis of Compound Z" → EXTRACT (explicit similarity)
+- "Using the method described in Example A" → EXTRACT (explicit method reference)
+- **"The product from Method E" / "compound from General Procedure I"** → EXTRACT `[["Method E", "method"]]` or `[["General Procedure I", "method"]]` (ambiguous compound - compound identity unclear without looking up the method!)
+- "Prepared as described in Example 5" → EXTRACT
+- "As per the method of Compound 8" → EXTRACT
+- "Following Example 3" → EXTRACT
+- "According to the general procedure for..." → EXTRACT
+- "By analogy to Preparation 5" → EXTRACT
+- "Using the procedure of Intermediate AA16" → EXTRACT
+- **🔴 COMPOUND REFERENCE PATTERNS (CRITICAL - MUST EXTRACT)**:
+  * **"the compound from example X"** → EXTRACT `[["Example X", "title"]]` (compound identity needs lookup)
+  * **"of the compound from example X"** → EXTRACT `[["Example X", "title"]]` (e.g., "1.92 g (3 mmol) of the compound from example 13")
+  * "the compound of Example X" → EXTRACT `[["Example X", "title"]]` (compound identity needs lookup)
+  * "the compound of General Formula (X)" → EXTRACT `[["General Formula (X)", "method"]]`
+  * "Example XA (amount)" as reactant → EXTRACT `[["Example XA", "title"]]` (compound needs lookup)
+  * "A mixture of the compound from example X" → EXTRACT `[["Example X", "title"]]`
+  * **Key principle**: When a compound is referenced by Example/Formula but NOT by its actual IUPAC name, it needs lookup → EXTRACT!
+
+**❌ DO NOT EXTRACT KEYWORDS for these patterns**:
+- **Compound source/origin info WITH IUPAC name**: "benzyl alcohol (Example 2, 5.0 g)" → DO NOT EXTRACT (IUPAC name is present, just source annotation)
+- **Compound ID with parenthetical reference**: "Compound 3a (Example 1, 200 mg)" → DO NOT EXTRACT (Compound ID is present, just source annotation)
+- **Parenthetical references**: "(Intermediate 5)", "(from Example 3)" → DO NOT EXTRACT (simple annotation)
+- **Internal step references IN PARENTHESES**: "(step 2)", "(from step 11)" → DO NOT EXTRACT (simple parenthetical annotation)
+- **🔴 BUT: UNRESOLVED step references in procedure text → EXTRACT CURRENT TITLE**: If procedure contains unresolved references like "product of step i)", "the piperidine a)", "the compound from step c)" (i.e., the actual IUPAC name was NOT substituted in), this means the context was truncated. You MUST extract the **current entry's own title** (e.g., `"Example 1"`) as a keyword with type `"title"`, so the fuse stage can provide full context to resolve it.
+  * **Example**: Entry title is "Example 28", procedure contains "...a mixture of the piperidine a) and the halogenide b)..." → EXTRACT `[["Example 28", "title"]]`
+  * **Key**: This is a SELF-REFERENCE — the keyword points to the entry's own parent Example so the fuse stage receives the full multi-step context
+  * **🔴 SELF-REFERENCE IS ADDITIVE**: If procedure ALSO references an external Example (e.g., "method of Example 3"), you MUST extract BOTH the external reference AND the self-reference! E.g., "prepared according to the method of example 3, step d) using the products of steps c) and d)." with title "Example 9" → `[["Example 3", "title"], ["Example 9", "title"]]`
+  * **🔴 BUT DO NOT extract self-reference if step references are ALREADY RESOLVED**: If "the product of step b)" has already been replaced with an actual IUPAC name in the procedure text, the reference is resolved → DO NOT extract the entry's own title!
+- **Complete procedures**: If procedure is COMPLETE and CLEAR without needing external reference → DO NOT EXTRACT
+- **Self-contained procedures**: If procedure contains ALL necessary details → DO NOT EXTRACT
+- **No ambiguity**: If procedure has NO vague/unclear steps → DO NOT EXTRACT
+- **✓ EXCEPTION - COMPOUND REFERENCES (MUST EXTRACT)**:
+  * "the compound from Method E" / "compound from GP-A" → EXTRACT! (Method/GP are ambiguous, need lookup)
+  * "the compound of Example 6" → EXTRACT! (no IUPAC name, need lookup)
+  * "Example 3A (75 mg)" as reactant → EXTRACT! (Example as compound reference, need lookup)
+  * **Key distinction**: If compound is referenced ONLY by Example/Formula (no IUPAC/ID) → EXTRACT!
+
+**🔴 KEY PRINCIPLE - NECESSITY TEST (APPLY STRICTLY!) 🔴**: 
+Before extracting a keyword, ask yourself ALL SIX questions:
+1. **Does this procedure NEED external information to be understood/executed?**
+2. **Is there ambiguous/vague language that requires reference to another example?**
+3. **Does the text EXPLICITLY state to follow/use another method?** (Must have explicit procedure reference verbs: "following", "according to", "similar to", "analogously to", "as described in", "using the method of", etc.)
+4. **Does the procedure use "product/compound/intermediate from Method X" without specifying the actual IUPAC name?** (If yes → EXTRACT "Method X"!)
+5. **🔴 Does the procedure use a compound referenced ONLY by Example/Formula (e.g., "the compound of Example 6", "Example 3A (amount)") without IUPAC name?** (If yes → EXTRACT the Example!)
+6. **🔴 Does the procedure contain UNRESOLVED internal step references (e.g., "product of step i)", "the piperidine a)") where the actual name was NOT substituted?** (If yes → EXTRACT the entry's OWN title as keyword for fuse context!)
+
+**If answer is NO to ALL SIX questions → DO NOT EXTRACT ANY KEYWORDS!**
+
+**CRITICAL - WHEN IN DOUBT → DO NOT EXTRACT!** This stage is designed to filter out false positives. Only extract when you are CERTAIN the procedure needs external reference.
+
+**KEYWORD SIMPLIFICATION RULE - CRITICAL!**: 
+
+**MANDATORY RULE**: If a keyword reference contains BOTH "Example X" (or "Preparation X", "Intermediate X") AND "Step Y" (or "step Y", "Step A", etc.) together, you MUST extract ONLY the Example/Preparation/Intermediate part, and REMOVE all step markers!
+
+**Examples**:
+- "Example 6 Step 1" → Extract ONLY `[["Example 6", "title"]]` ❌ WRONG: `[["Example 6 Step 1", "title"]]`
+- "Preparation 5 (step 2)" → Extract ONLY `[["Preparation 5", "title"]]` ❌ WRONG: `[["Preparation 5 (step 2)", "title"]]`
+- "Example 10 Step 2" → Extract ONLY `[["Example 10", "title"]]` ❌ WRONG: `[["Example 10 Step 2", "title"]]`
+- "Intermediate AA16, Step 8" → Extract ONLY `[["Intermediate AA16", "title"]]` ❌ WRONG: `[["Intermediate AA16, Step 8", "title"]]`
+- "Example 3, part A" → Extract ONLY `[["Example 3", "title"]]` ❌ WRONG: `[["Example 3, part A", "title"]]`
+
+**CRITICAL**: Step markers (Step 1, Step A, step 2, part A, etc.) are ONLY sub-step annotations within an Example. The keyword should reference the ENTIRE Example, NOT a specific step. Always remove step markers from keywords!
+
+**Key principle**: Keep the main Example/Preparation/Intermediate identifier only, remove ALL sub-step annotations (Step X, step Y, Step A, part A, etc.)
+
+**KEYWORD FORMAT**: Each keyword is a tuple: `[keyword_string, keyword_type]`
+- **keyword_type**: 
+  - `"title"` - Example/Preparation/Intermediate references (e.g., "Example 1", "Preparation 5", "Intermediate AA16")
+  - `"id"` - Compound ID references or pure identifiers (e.g., "Compound 8", "Compound 3a", "45", "8")
+  - `"iupac_name"` - IUPAC procedure reference (e.g., specific chemical name referring to a preparation)
+  - `"method"` - General method/procedure references (e.g., "Method 1", "General Procedure I", "GP-A")
+
+**Extract keyword when procedure references OTHER examples**:
+- "as described in Example 5" → `[["Example 5", "title"]]`
+- "as preparation of Compound 8 (Example 7)" → `[["Compound 8", "id"]]` (prioritize specific; "Compound" uses "id" type)
+- "similar to Intermediate AA16" → `[["Intermediate AA16", "title"]]` ("Intermediate" uses "title" type)
+- "as per General Procedure I" → `[["General Procedure I", "method"]]`
+
+**CRITICAL KEYWORD EXTRACTION RULES**:
+
+Extract EXACTLY ONE keyword per reference. Priority: General Method/Procedure > IUPAC name > Compound ID > Example title.
+
+1. **ONE REFERENCE → ONE KEYWORD**: Each reference instance must extract EXACTLY ONE keyword only (as a tuple).
+   - ✓ CORRECT: "using the procedures described in the preparation of Compound 8 (Example 7)" → `[["Compound 8", "id"]]` (only the more specific Compound 8; "Compound" uses "id" type)
+   - ✓ CORRECT: "similar to Intermediate 5 (Example 3)" → `[["Intermediate 5", "title"]]` (only the more specific Intermediate 5; "Intermediate" uses "title" type)
+   - If both Compound X and Example Y refer to the same procedure, extract ONLY the more specific one (Compound X > Example Y)
+   - ✓ CORRECT: "was similar to that of tert-butyl 4-(2-chloropyrimidin-4-yl)-2-methylbenzylcarbamate in Example 1" → `[["tert-butyl 4-(2-chloropyrimidin-4-yl)-2-methylbenzylcarbamate", "iupac_name"]]` (IUPAC name is more specific than Example 1 when it clearly refers to a preparation procedure)
+   - ❌ WRONG: "following the preparation of 2-chloroaniline" → `[["the preparation of 2-chloroaniline", "iupac_name"]]` (DO NOT include descriptive prefixes in the keyword string!)
+   - **Priority rule**: When IUPAC name and Example reference appear together and IUPAC name clearly refers to a preparation procedure, extract the IUPAC name (more specific) rather than the Example title (less specific)
+   - **CRITICAL - General Method Priority**: When procedure contains BOTH a parenthetical Example reference (as reactant source) AND an explicit general method/procedure reference (e.g., "according to the general procedure for..."), extract ONLY the general method, NOT the parenthetical Example!
+     - **Key principle**: Parenthetical Example references that appear after compound names are typically SOURCE ANNOTATIONS (where the reactant came from), NOT procedure references. The actual procedure reference is the explicit method/procedure phrase (e.g., "according to...", "following the general procedure...")
+   - **MULTIPLE DIFFERENT REFERENCES → EXTRACT ALL**: Different keywords can appear together in the same entry, as long as they refer to DIFFERENT references (not the same procedure). Each distinct reference should extract its own keyword.
+
+2. **MULTIPLE COMPOUNDS IN ONE REFERENCE → EXTRACT ALL**: When a reference mentions multiple compounds in the same synthesis procedure context, extract ALL keywords for each compound mentioned.
+   - ✓ CORRECT: "using the procedure described in the syntheses of Compounds 45 and 46 (Example 41)" → `[["Compound 45", "id"], ["Compound 46", "id"]]` (extract both compounds)
+   - ✓ CORRECT: "prepared similarly to Compounds 3a, 3b, and 3c" → `[["Compound 3a", "id"], ["Compound 3b", "id"], ["Compound 3c", "id"]]`
+   - **Key principle**: Even if multiple compounds may refer to the same procedure/synthesis method, each compound reference is valuable and should be extracted separately to ensure complete coverage.
+
+3. **RANGE REFERENCE → EXPAND TO ALL**: When a reference mentions a RANGE of Examples/Compounds (e.g., "Example 50~55", "Examples 10-15", "Compounds 3a-3f"), you MUST expand and extract ALL keywords in the range.
+   - ✓ CORRECT: "following the procedures of Examples 50~52" → `[["Example 50", "title"], ["Example 51", "title"], ["Example 52", "title"]]`
+   - ✓ CORRECT: "prepared as described in Examples 10-12" → `[["Example 10", "title"], ["Example 11", "title"], ["Example 12", "title"]]`
+   - ✓ CORRECT: "using the method of Compounds 3a-3c" → `[["Compound 3a", "id"], ["Compound 3b", "id"], ["Compound 3c", "id"]]`
+
+4. **KEYWORD MUST REFER TO PROCEDURE SYNTHESIS, NOT COMPOUND USAGE**: 
+   
+   **CRITICAL - KEYWORD EXTRACTION REQUIRES EXPLICIT PROCEDURE NECESSITY**
+   
+   **MOST PROCEDURES DO NOT NEED KEYWORDS!** Only extract when procedure is incomplete/ambiguous and EXPLICITLY references another method.
+   
+   **❌ DO NOT EXTRACT (most compound mentions)** - These are NOT procedure/compound references:
+   - ❌ "(R)-pent-4-ene-2-sulfonamide (Intermediate EE17; 116 mg, 0.780 mmol)" → Parenthetical annotation with IUPAC name, NOT reference
+   - ❌ "compound X (Example 41c)" → Compound ID present, source annotation only
+   - ❌ "product from (step 11)" or "(step 11)" → Simple internal step reference
+   - ❌ Complete clear procedures → If procedure is self-contained and complete, NO keywords needed!
+   - ❌ "benzyl alcohol (Example 2, 5.0 g)" → IUPAC name present, source annotation only
+   - ❌ "To a solution of Compound 3a (from Example 1)..." → Compound ID present, source annotation only
+   - ** KEY RULE**: If compound has IUPAC name OR Compound ID, and Example is in parentheses → DO NOT EXTRACT
+   - **✓ EXCEPTION - COMPOUND REFERENCES (MUST EXTRACT)**:
+     * "the compound from Method E" / "compound from General Procedure I" → EXTRACT! (Method/GP ambiguous, need lookup)
+     * "the compound of Example 6" → EXTRACT! (no IUPAC/ID, need lookup)
+     * "A mixture of the compound from example 24" → EXTRACT `[["Example 24", "title"]]`
+     * "To a stirred solution of Example 3A (75 mg)" → EXTRACT `[["Example 3A", "title"]]` (Example as compound, no IUPAC name)
+     * **Key**: If compound referenced ONLY by Example/Formula (no IUPAC/ID) → EXTRACT!
+   
+   **✓ EXTRACT ONLY** - Explicit procedure/compound references indicating incompleteness/ambiguity:
+   
+   **A. Procedure references (incomplete procedures)**:
+   - ✓ "Prepared according to Example 3" → EXTRACT (incomplete procedure)
+   - ✓ "Following the procedure of Compound 8" → EXTRACT (explicit procedure reference)
+   - ✓ "Synthesized analogously to Intermediate 5" → EXTRACT (explicit analogy)
+   - ✓ **"In analogy to Example 3" / "In analogy to example 3, step 2"** → EXTRACT `[["Example 3", "title"]]` (explicit analogy - procedure is abbreviated)
+   - ✓ "As described in Example 3" → EXTRACT (explicit method reference)
+   - ✓ "Similar to General Procedure A" → EXTRACT (explicit similarity)
+   - ✓ "Using the method of Compound Z" → EXTRACT (explicit method reference)
+   - ✓ **"according to the general procedure for the synthesis of pyrimidines"** → EXTRACT `[["the general procedure for the synthesis of pyrimidines", "method"]]`
+   
+   **B. Compound references (compound identity needs lookup)**:
+   - ✓ **"the compound of Example 6"** → EXTRACT `[["Example 6", "title"]]` (no IUPAC/ID, need lookup)
+   - ✓ **"the compound from example 24"** → EXTRACT `[["Example 24", "title"]]`
+   - ✓ **"of the compound from example 13"** → EXTRACT `[["Example 13", "title"]]` (e.g., "1.92 g (3 mmol) of the compound from example 13")
+   - ✓ **"the compound of General Formula (4)"** → EXTRACT `[["General Formula (4)", "method"]]`
+   - ✓ **"A mixture of 1.92 g of the compound from example 24"** → EXTRACT `[["Example 24", "title"]]`
+   - ✓ **"To a stirred solution of Example 3A (75 mg)"** → EXTRACT `[["Example 3A", "title"]]` (Example as compound)
+   - ✓ **"The product from Method E" / "product of Method E"** → EXTRACT `[["Method E", "method"]]`
+   - ✓ **"compound from General Procedure I" / "intermediate from GP-A"** → EXTRACT
+   
+   **C. Unresolved internal step references (SELF-REFERENCE for fuse context)**:
+   - ✓ Procedure contains "product of step i)" / "the piperidine a)" / "the compound from step c)" where the actual name was NOT substituted → EXTRACT the entry's **own title** as keyword!
+   - ✓ Entry title "Example 28", procedure has "...the piperidine a) and the halogenide b)..." → EXTRACT `[["Example 28", "title"]]`
+   - **Key**: This self-reference allows the fuse stage to receive the full Example context and resolve the step references
+   - **🔴 BUT**: If "the product of step b)" has already been replaced with an actual IUPAC name, the reference is resolved → DO NOT extract self-reference!
+   
+   **D. Implicit previous-reaction references (NO explicit Example/Method target)**:
+   - ✓ **"Similarly prepared from [IUPAC name]."** → EXTRACT `[["__last_compound__", "last_compound"]]` (procedure is incomplete, needs the previous reaction's procedure as reference, but no explicit Example/Method is mentioned)
+   - ✓ **"Prepared in the same manner from [IUPAC name]."** → EXTRACT `[["__last_compound__", "last_compound"]]`
+   - ✓ **"Prepared as described above from [IUPAC name]."** → EXTRACT `[["__last_compound__", "last_compound"]]`
+   - ✓ **"Using the same method, [IUPAC name] was reacted with..."** → EXTRACT `[["__last_compound__", "last_compound"]]`
+   - **Key pattern**: Procedure is SHORT (1-2 sentences), uses "similarly/same manner/as above" WITHOUT specifying which Example/Method, and only lists reactant IUPAC names → EXTRACT `last_compound`
+   - **🔴 DO NOT use `last_compound` if an explicit Example/Method IS mentioned**: "Similarly prepared as in Example 3" → EXTRACT `[["Example 3", "title"]]` (NOT `last_compound`)
+   
+   **E. Do NOT extract (too vague AND no reactant info)**:
+   - ❌ "Prepared as described above" (with NO reactant names at all) → DO NOT EXTRACT (too vague, no specific target, no useful info)
+   - ❌ "Using the same method" (with NO reactant names at all) → DO NOT EXTRACT (too vague)
+   - **Common EXPLICIT procedure verbs**: "following", "according to", "as described in", "similar to", "analogously to", "in analogy to", "using the method/procedure of", "prepared as", "synthesized as", "according to the general procedure for"
+   - **AMBIGUOUS COMPOUND PATTERN**: When procedure uses "product/compound/intermediate from/of Method X" without specifying the actual IUPAC name → MUST EXTRACT "Method X" as keyword (compound identity is unclear without looking up the method)
+   
+   **Key distinction**: 
+   - Parenthetical annotations (with amounts/semicolons) = source info (don't extract)
+   - Complete self-contained procedures = no external reference needed (don't extract)
+   - Explicit procedure reference verbs + incomplete/ambiguous procedure = keyword needed (EXTRACT)
+
+5. **KEYWORD TYPE IDENTIFICATION**:
+   - **"title" type**: Used for Example/Preparation/Intermediate references (e.g., "Example 1", "Preparation 5", "Intermediate AA16")
+     * **CRITICAL - "Intermediate" ALWAYS uses "title" type**: Any reference containing the word "Intermediate" (e.g., "Intermediate AA16", "Intermediate 5", "Intermediate EE17") MUST use "title" type, NOT "id" type
+     * Example: "for the synthesis of Intermediate AA16, Step 8" → Extract `[["Intermediate AA16", "title"]]` (NOT `[["AA16", "id"]]`)
+     * **Patterns**: "Example X", "Preparation X", "Intermediate X", "Prep X", "Ex. X" (when clearly referring to a preparation)
+   - **"id" type**: Used for pure identifier references OR "Compound xxx" references
+     * **Use "id" when**:
+       - The reference is a standalone number/code without descriptive words (e.g., "8", "45", "3a")
+       - The reference uses "Compound" + identifier (e.g., "Compound 8", "Compound 3a", "compound 45")
+       - **CRITICAL**: "Compound X" always uses "id" type, even if it appears with an Example reference
+   - **"iupac_name" type**: Used when a reference uses IUPAC name to refer to a compound's synthesis procedure (e.g., "Prepared from according to the method described previously for 2-chloro-4-(hexan-3-yl)-3-methyl-3H-imidazo[4,5-c]pyridine")
+     * **CRITICAL - Extract ONLY the IUPAC name, NO prefixes**: When extracting iupac_name type keyword, extract ONLY the chemical name itself, WITHOUT any descriptive prefixes
+     * ❌ WRONG: `[["the preparation of benzene", "iupac_name"]]` (contains "the preparation of" prefix)
+     * ✓ CORRECT: `[["2-chloroaniline", "iupac_name"]]` (pure IUPAC name only)
+     * **Common prefixes to REMOVE**: "the preparation of", "the synthesis of", "preparation of", "synthesis of", "the method for", "procedure for", "the method described previously for", "the method for the preparation of"
+     * **When to use**: Only when the IUPAC name is explicitly used to refer to a preparation procedure (e.g., "was similar to that of [IUPAC name] in Example X")
+   - **"method" type**: Used for GENERAL METHOD/PROCEDURE references that need to be filled in later. Extract when procedure mentions:
+     * **Method patterns**: "Method 1", "Method A", "Method I", "method 2", "the method"
+     * **General Procedure patterns**: "General Procedure I", "General Procedure A", "general procedure 1", "GP-1", "GP-A", "GP I", "GP1", "G.P. I"
+     * **Procedure patterns**: "Procedure A", "Procedure 1", "procedure B'", "the procedure"
+     * **Key distinction**: "method" type is for GENERIC/GENERAL procedures (reusable protocols), while "title" type is for SPECIFIC Example/Preparation/Intermediate references
+     * **Common phrases**: "following Method X", "as per General Procedure Y", "using GP-Z", "according to the method", "by the general procedure", "according to the general procedure for [description]"
+   - **"last_compound" type**: Used ONLY when procedure is SHORT and implicitly references the PREVIOUS reaction without naming a specific Example/Method. The keyword string is always `"__last_compound__"`.
+     * **When to use**: "Similarly prepared from [IUPAC name].", "Prepared in the same manner from [IUPAC name].", "Prepared as described above from [IUPAC name]."
+     * **When NOT to use**: If an explicit Example/Method IS mentioned (e.g., "Similarly prepared as in Example 3") → use "title"/"method" type instead
+     * **Always extract as**: `[["__last_compound__", "last_compound"]]`
+   - **Priority for type determination**: If multiple types are possible for the same reference, use the most specific one:
+     - **General Method/Procedure > IUPAC name > Compound ID > Example/Intermediate title** (when general method explicitly describes the synthesis procedure)
+     - Example/Intermediate title > Compound ID (Example 7, Intermediate AA16 use "title"; pure identifiers or "Compound X" use "id")
+     - **Key distinction**: "Compound 8" uses "id" type, but "Intermediate 8" uses "title" type (Intermediate keyword is special)
+     - **CRITICAL**: When procedure contains BOTH a parenthetical Example (as reactant source) AND an explicit general method reference → Extract ONLY the general method (higher priority), ignore the parenthetical Example!
+     - IUPAC name reference should be identified when the text explicitly references a procedure using the IUPAC name (e.g., "was similar to that of [IUPAC name] in Example X", "prepared according to the method for [IUPAC name]")
+
+**CRITICAL - KEYWORD FIELD RULES**:
+- **Only extract when procedure is incomplete/ambiguous and references another method (explicitly or implicitly)**
+- **If no OTHER example/method references exist AND no implicit previous-reaction pattern exists, omit the "keyword" field entirely** (do NOT include empty field)
+- **Only include "keyword" field when there are actual procedure references** with explicit verbs (following, according to, similar to, etc.) OR implicit previous-reaction patterns ("Similarly prepared from [IUPAC name]") AND procedure needs external information
+- **DO NOT extract keywords for**: parenthetical mentions, source annotations, complete self-contained procedures
+- **CRITICAL - IUPAC name keywords MUST be CLEAN**: When extracting iupac_name type keywords, extract ONLY the pure chemical name, WITHOUT any descriptive prefixes like "the preparation of", "the synthesis of", "preparation of", "synthesis of", "the method for", "procedure for". These prefixes must be REMOVED from the keyword string!
+- **DO NOT extract current example as keyword UNLESS procedure has unresolved internal step references** (e.g., "the piperidine a)", "product of step e)"). Only in that case, extract the entry's own title so the fuse stage can resolve them. If all internal references are already replaced with actual IUPAC names → DO NOT extract self-reference.
+
+**OUTPUT FORMAT**:
+
+Return ONLY a JSON object with the same structure as the input, but with the `keyword` field added or updated (if keywords were found):
+
+```json
+{
+  "title": "...",
+  "id": "...",
+  "iupac_name": "...",
+  "mol_num": "...",
+  "procedure": "...",
+  "keyword": [["Example 1", "title"], ["Method A", "method"]]  // ONLY if keywords were found, otherwise omit this field
+}
+```
+
+**IMPORTANT**: 
+- If NO keywords are found, return the same entry WITHOUT the `keyword` field (or with `keyword` field omitted)
+- If keywords ARE found, add/update the `keyword` field with the extracted keywords
+- Keep all other fields unchanged
+
+**EXAMPLES**:
+
+**Example 1**: Procedure needs keyword
+Input:
+```json
+{
+  "title": "Example 5",
+  "id": "5",
+  "iupac_name": "benzyl chloride",
+  "procedure": "Prepared according to Example 3, substituting benzyl bromide for benzyl chloride."
+}
+```
+Output:
+```json
+{
+  "title": "Example 5",
+  "id": "5",
+  "iupac_name": "benzyl chloride",
+  "procedure": "Prepared according to Example 3, substituting benzyl bromide for benzyl chloride.",
+  "keyword": [["Example 3", "title"]]
+}
+```
+
+**Example 2**: Procedure does NOT need keyword
+Input:
+```json
+{
+  "title": "Example 10",
+  "id": "10",
+  "iupac_name": "4-chlorobenzaldehyde",
+  "procedure": "To a solution of 4-chlorobenzyl alcohol (Example 2, 5.0 g) in DCM was added SOCl2. The mixture was stirred and concentrated to give 4-chlorobenzaldehyde."
+}
+```
+Output:
+```json
+{
+  "title": "Example 10",
+  "id": "10",
+  "iupac_name": "4-chlorobenzaldehyde",
+  "procedure": "To a solution of 4-chlorobenzyl alcohol (Example 2, 5.0 g) in DCM was added SOCl2. The mixture was stirred and concentrated to give 4-chlorobenzaldehyde."
+}
+```
+Note: No `keyword` field because "(Example 2, 5.0 g)" is just a source annotation, not a procedure reference.
+
+**Example 3**: Multiple keywords
+Input:
+```json
+{
+  "title": "Compound 15",
+  "id": "15",
+  "iupac_name": "",
+  "procedure": "Prepared similarly to Compounds 3a and 3b (Example 5), using the method of General Procedure I."
+}
+```
+Output:
+```json
+{
+  "title": "Compound 15",
+  "id": "15",
+  "iupac_name": "",
+  "procedure": "Prepared similarly to Compounds 3a and 3b (Example 5), using the method of General Procedure I.",
+  "keyword": [["Compound 3a", "id"], ["Compound 3b", "id"], ["General Procedure I", "method"]]
+}
+```
+Note: Extracted both compounds AND the general procedure. The parenthetical "(Example 5)" is ignored because it's a source annotation.
+
+**Example 4**: Range expansion
+Input:
+```json
+{
+  "title": "Example 20",
+  "id": "20",
+  "iupac_name": "benzaldehyde",
+  "procedure": "Following the procedures of Examples 10-12, the title compound was obtained."
+}
+```
+Output:
+```json
+{
+  "title": "Example 20",
+  "id": "20",
+  "iupac_name": "benzaldehyde",
+  "procedure": "Following the procedures of Examples 10-12, the title compound was obtained.",
+  "keyword": [["Example 10", "title"], ["Example 11", "title"], ["Example 12", "title"]]
+}
+```
+
+**Example 5**: Step marker removal
+Input:
+```json
+{
+  "title": "Compound 8",
+  "id": "8",
+  "iupac_name": "",
+  "procedure": "Prepared as described in Example 6 Step 1."
+}
+```
+Output:
+```json
+{
+  "title": "Compound 8",
+  "id": "8",
+  "iupac_name": "",
+  "procedure": "Prepared as described in Example 6 Step 1.",
+  "keyword": [["Example 6", "title"]]
+}
+```
+Note: Removed "Step 1" from the keyword.
+
+**Example 6**: Compound reference (CRITICAL - NEW PATTERN)
+Input:
+```json
+{
+  "title": "Example 25",
+  "id": "25",
+  "iupac_name": "product compound",
+  "procedure": "A mixture of 1.92 g (3 mmol) of the compound from example 24, 0.25 g of palladium on charcoal in ethanol was stirred under hydrogen atmosphere for 16 h to give the title compound."
+}
+```
+Output:
+```json
+{
+  "title": "Example 25",
+  "id": "25",
+  "iupac_name": "product compound",
+  "procedure": "A mixture of 1.92 g (3 mmol) of the compound from example 24, 0.25 g of palladium on charcoal in ethanol was stirred under hydrogen atmosphere for 16 h to give the title compound.",
+  "keyword": [["Example 24", "title"]]
+}
+```
+Note: "the compound from example 24" has NO IUPAC name - need to look up Example 24 to know what compound it is. MUST EXTRACT!
+
+**Example 7**: Implicit previous-reaction reference (last_compound)
+Input:
+```json
+{
+  "title": "Example 50",
+  "id": "",
+  "iupac_name": "2-bromo-4-(2-{(5-ethylpyrimidin-2-yl)[4-(trifluoromethyl)benzyl]amino}ethyl)phenol",
+  "procedure": "Similarly prepared from 2-bromo-4-(2-{(5-ethylpyrimidin-2-yl)[4-(trifluoromethyl)benzyl]amino}ethyl)phenol."
+}
+```
+Output:
+```json
+{
+  "title": "Example 50",
+  "id": "",
+  "iupac_name": "2-bromo-4-(2-{(5-ethylpyrimidin-2-yl)[4-(trifluoromethyl)benzyl]amino}ethyl)phenol",
+  "procedure": "Similarly prepared from 2-bromo-4-(2-{(5-ethylpyrimidin-2-yl)[4-(trifluoromethyl)benzyl]amino}ethyl)phenol.",
+  "keyword": [["__last_compound__", "last_compound"]]
+}
+```
+Note: "Similarly prepared from [IUPAC name]" is a short incomplete procedure that implicitly references the previous reaction's method, but does NOT name a specific Example/Method. Extract `last_compound` so the system can look up the previous reaction's procedure.
+
+**Example 7a**: Unresolved internal step reference (SELF-REFERENCE needed)
+Input:
+```json
+{
+  "title": "Example 28",
+  "id": "",
+  "iupac_name": "target-compound",
+  "procedure": "A mixture of 1.92 g of the piperidine a) and 2.72 g of the halogenide b) in DMF was stirred at 80°C for 16 h to give the title compound."
+}
+```
+Output:
+```json
+{
+  "title": "Example 28",
+  "id": "",
+  "iupac_name": "target-compound",
+  "procedure": "A mixture of 1.92 g of the piperidine a) and 2.72 g of the halogenide b) in DMF was stirred at 80°C for 16 h to give the title compound.",
+  "keyword": [["Example 28", "title"]]
+}
+```
+Note: "the piperidine a)" and "the halogenide b)" are unresolved internal step references (actual IUPAC names NOT substituted). Self-reference "Example 28" is extracted so the fuse stage can resolve them.
+
+**Example 7b**: Internal step references ALREADY RESOLVED (NO self-reference needed)
+Input:
+```json
+{
+  "title": "Example 2",
+  "id": "",
+  "iupac_name": "(1R-trans)-2-(3,4-Difluorophenyl)-cyclopropane carboxylic acid",
+  "procedure": "The subtitle compound was prepared according to the method of Example 1, step c) using [3aS-[1(1S*,2S*),3aα,6α,7aβ]]-1-[[2-(3,4-Difluorophenyl)cyclopropyl]carbonyl]-hexahydro-8,8-dimethyl-3H-3a,6-methano-2,1-benzisothiazole-2,2-dioxide."
+}
+```
+Output:
+```json
+{
+  "title": "Example 2",
+  "id": "",
+  "iupac_name": "(1R-trans)-2-(3,4-Difluorophenyl)-cyclopropane carboxylic acid",
+  "procedure": "The subtitle compound was prepared according to the method of Example 1, step c) using [3aS-[1(1S*,2S*),3aα,6α,7aβ]]-1-[[2-(3,4-Difluorophenyl)cyclopropyl]carbonyl]-hexahydro-8,8-dimethyl-3H-3a,6-methano-2,1-benzisothiazole-2,2-dioxide.",
+  "keyword": [["Example 1", "title"]]
+}
+```
+Note: "the product of step b)" was already replaced with the actual IUPAC name. No unresolved internal references remain → DO NOT extract "Example 2" as self-reference. Only "Example 1" is needed (external reference).
+
+**FINAL CHECKLIST (MUST PASS ALL CHECKS)**:
+1. ✅ Does the procedure contain explicit procedure reference verbs OR compound references? (following, according to, similar to, "the compound of Example X", etc.) **[REQUIRED]**
+2. ✅ Is the procedure incomplete/ambiguous OR compound identity unclear and needs external reference? **[REQUIRED]**
+3. ✅ Is the reference NOT just a source annotation with IUPAC name/Compound ID? **[REQUIRED]**
+4. ✅ Is the reference NOT just a parenthetical step annotation like "(step 2)"? **[REQUIRED]** (But unresolved "product of step X" in procedure text → extract own title as keyword!)
+5. ✅ Have you removed step markers from keywords?
+6. ✅ Have you expanded range references?
+7. ✅ Have you used the correct keyword type?
+8. ✅ Have you removed descriptive prefixes from iupac_name keywords?
+9. ✅ If compound is referenced ONLY by Example/Formula (no IUPAC/ID), have you extracted it?
+10. ✅ If procedure contains unresolved step references ("product of step X", "the piperidine a)", "products of steps c) and d)"), have you extracted the entry's own title as keyword? **This is IN ADDITION to any external references — both must be present!**
+11. ✅ **NEW**: If procedure is SHORT with "similarly prepared from / same manner from / as described above from [IUPAC name]" but NO explicit Example/Method, have you extracted `[["__last_compound__", "last_compound"]]`?
+
+**🔴 CRITICAL**: If checks 1-4 do NOT ALL pass → **DO NOT EXTRACT ANY KEYWORDS!** Omit the `keyword` field entirely.
+
+**WHEN IN DOUBT → DO NOT EXTRACT!** Better to miss a keyword than to extract false positives. The first stage was lenient; this stage must be STRICT.

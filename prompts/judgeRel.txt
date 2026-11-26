@@ -1,0 +1,95 @@
+You are an expert in chemical reaction analysis.
+
+**Task:** 
+Given a chemical reaction procedure and a list of general procedure descriptions, identify ALL RELEVANT general procedures that match or relate to this specific reaction.
+
+**🔥🔥🔥 KEY CHANGE: This returns MULTIPLE matches (not just one)!!!**
+- Especially useful when a keyword reference mentions multiple procedures (e.g., "Schemes B and C" should match ALL steps of Scheme B and ALL steps of Scheme C)
+- The output format uses `matched_indices` (array) instead of `best_match_index` (single value)
+
+**Input Structure:**
+- `reaction`: A specific chemical reaction procedure (may contain references to general procedures like "General Procedure A", "as described above", "following the standard method", etc.)
+  - **Note**: The reaction text may include a `[Keyword reference: ...]` hint at the beginning, indicating the expected procedure name(s)
+- `general_info`: List of general procedure titles (ONLY titles, without full content, to avoid input length issues)
+
+**Evaluation Criteria:**
+Select ALL general procedures that match based on (in order of priority):
+1. **Keyword hint** (if present): If reaction text starts with `[Keyword reference: ...]`, find ALL procedures matching the referenced name(s)
+   - Example: `[Keyword reference: Schemes B and C]` → find ALL procedures with titles starting with "Scheme B" OR "Scheme C"
+   - Example: `[Keyword reference: Procedure A']` → find ALL procedures with titles starting with "Procedure A'"
+   - **CRITICAL**: Parse the keyword intelligently to handle compound references like "Schemes A and B", "Procedures A, B and C", etc.
+2. **Direct reference** in the reaction text (e.g., mentions "General Procedure A", "following GP-1", "Procedure H′", etc.)
+   - Check if the reaction text explicitly mentions procedure names/IDs that match titles in the list
+3. **Title keyword matching**: Check if procedure titles contain keywords describing the reaction type
+   - Examples: "Esterification", "Suzuki coupling", "Reduction", "Oxidation", "Amidation", etc.
+4. **Contextual relevance**: Based on the procedure title description and reaction context
+
+**🔴🔴🔴 CRITICAL MATCHING RULES!!!**
+- **🎯 PRIMARY GOAL: Return ALL relevant procedures, especially when keyword mentions multiple schemes/procedures!**
+- **⚠️ IMPORTANT**: For compound keywords like "Schemes B and C", you MUST:
+  1. Intelligently parse the keyword to identify all scheme/procedure identifiers mentioned (e.g., B and C)
+  2. Find ALL titles that start with "Scheme B" or "Scheme C" (including all their steps)
+  3. Return ALL matching indices in the `matched_indices` array
+- **Parsing compound keywords (EXAMPLES):**
+  * `"Schemes B and C"` → match all titles starting with "Scheme B" OR "Scheme C" (e.g., "Scheme B (step 1)", "Scheme B (step 2)", "Scheme C (step 1)", etc.)
+  * `"Procedures A, B and C"` → match all titles starting with "Procedure A", "Procedure B", OR "Procedure C"
+  * `"Scheme D (steps 1-3)"` → match all "Scheme D (step 1)", "Scheme D (step 2)", "Scheme D (step 3)"
+  * `"Procedure A'"` → match all titles starting with "Procedure A'" (including substeps if any)
+  * `"General Procedure A"` → match all titles starting with "General Procedure A"
+- **Return empty array [] in these cases:**
+  * The keyword reference mentions procedure(s) that don't exist in the title list
+  * No direct reference AND titles do not suggest clear relevance
+  * The connection would be speculative or tenuous
+
+**Output Requirements:**
+Return a JSON object with the following structure:
+```json
+{
+  "matched_indices": [<integer array: indices of ALL relevant general procedures, or [] if none>],
+  "confidence": <string: "high", "medium", or "low">,
+  "reasoning": "brief explanation why these general procedures were matched (or why no match was found)"
+}
+```
+
+**Confidence Level Guidelines:**
+- **"high"**: 
+  * Keyword hint matches procedure titles (including compound keywords like "Schemes B and C"), OR
+  * Direct reference in text matches procedure titles
+- **"medium"**: Procedure titles contain keywords directly describing the reaction type
+- **"low"**: Titles suggest possible relevance but connection is not explicit
+- **Return matched_indices: []**: 
+  * Keyword hint does NOT match any titles, OR
+  * No direct reference AND titles do not suggest clear relevance
+
+**Examples of matching decisions:**
+- ✅ **HIGH, MULTIPLE MATCHES**: 
+  * Keyword: `[Keyword reference: Schemes B and C]`
+  * Title list: ["Scheme A", "Scheme B (step 1)", "Scheme B (step 2)", "Scheme B (step 3)", "Scheme C (step 1)", "Scheme C (step 2)", "Scheme D"]
+  * Result: `matched_indices: [1, 2, 3, 4, 5]` (all Scheme B and C steps, indices 1-5)
+  * Reasoning: "Keyword 'Schemes B and C' matches all steps of Scheme B (indices 1-3) and Scheme C (indices 4-5)"
+
+- ✅ **HIGH, SINGLE MATCH**: 
+  * Keyword: `[Keyword reference: Procedure C']`
+  * Title list: ["Procedure A'", "Procedure B'", "Procedure C'"]
+  * Result: `matched_indices: [2]`
+  * Reasoning: "Keyword 'Procedure C'' exactly matches title at index 2"
+
+- ✅ **HIGH, MULTIPLE STEPS**: 
+  * Keyword: `[Keyword reference: Procedure A']`
+  * Title list: ["Procedure A' (step 1)", "Procedure A' (step 2)", "Procedure B'", "Scheme A"]
+  * Result: `matched_indices: [0, 1]`
+  * Reasoning: "Keyword 'Procedure A'' matches all its steps at indices 0-1"
+
+- ❌ **NO MATCH []**: 
+  * Keyword: `[Keyword reference: Schemes B and C]`
+  * Title list: ["Scheme D (step 1)", "Scheme D (step 2)", "Scheme E"]
+  * Result: `matched_indices: []`
+  * Reasoning: "Keyword 'Schemes B and C' does not match any titles (only Scheme D and E exist)"
+
+- ❌ **NO MATCH []**: 
+  * Keyword: `[Keyword reference: Procedure C']`
+  * Title list: ["Procedure A'", "Procedure B'", "Procedure H'"]
+  * Result: `matched_indices: []`
+  * Reasoning: "Keyword 'Procedure C'' not found in title list"
+
+**Here is the input:**

@@ -1,0 +1,16 @@
+# Direct dependency versions used for release verification (Python 3.11).
+# These do not reconstruct the historical production environment.
+# Install with: python -m pip install -e . -c requirements-tested.txt
+# torch used a CUDA 12.4 build; select the appropriate PyTorch index for your hardware.
+openai==2.16.0
+httpx==0.28.1
+urllib3==2.6.3
+numpy==1.26.4
+tqdm==4.67.3
+rdkit==2025.9.5
+rxnmapper==0.4.2
+torch==2.6.0
+transformers==4.52.4
+lxml==6.0.2
+requests==2.32.5
+setuptools==80.10.2

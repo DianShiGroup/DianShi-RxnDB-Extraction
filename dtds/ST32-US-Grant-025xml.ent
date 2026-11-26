@@ -1,0 +1,39 @@
+<!-- Reference the following entity declarations by including within the parent DTD:
+
+	<!ENTITY % USPTOentities SYSTEM "ST32-US-Grant-025.ent"                                          >
+	%USPTOentities;
+
+	This file (ST32-US-Grant-025.ent) must be local (in the same directory)
+	as the parent DTD. It is used to remove the entity file declarations from
+	the parent DTD, and allows variable SYSTEM path definitions or PUBLIC
+	identifiers for catalog resolution, without altering the DTD.
+-->
+
+
+<!ENTITY % mathpac      SYSTEM "mathml.dtd"       >%mathpac;
+<!ENTITY % ent-mmlalias SYSTEM "mmlalias.ent" >%ent-mmlalias;
+<!ENTITY % ent-mmlextra SYSTEM "mmlextra.ent" >%ent-mmlextra;
+<!ENTITY % calstblx     SYSTEM "CALSxml.dtd"      >%calstblx;
+<!ENTITY % uspto        SYSTEM "uspto.ent"    >%uspto;
+<!ENTITY % ent-isoamsa  SYSTEM "isoamsa.ent"  >%ent-isoamsa;
+<!ENTITY % ent-isoamsb  SYSTEM "isoamsb.ent"  >%ent-isoamsb;
+<!ENTITY % ent-isoamsc  SYSTEM "isoamsc.ent"  >%ent-isoamsc;
+<!ENTITY % ent-isoamsn  SYSTEM "isoamsn.ent"  >%ent-isoamsn;
+<!ENTITY % ent-isoamso  SYSTEM "isoamso.ent"  >%ent-isoamso;
+<!ENTITY % ent-isoamsr  SYSTEM "isoamsr.ent"  >%ent-isoamsr;
+<!ENTITY % ent-isogrk3  SYSTEM "isogrk3.ent"  >%ent-isogrk3;
+<!ENTITY % ent-isogrk4  SYSTEM "isogrk4.ent"  >%ent-isogrk4;
+<!ENTITY % ent-isomfrk  SYSTEM "isomfrk.ent"  >%ent-isomfrk;
+<!ENTITY % ent-isomopf  SYSTEM "isomopf.ent"  >%ent-isomopf;
+<!ENTITY % ent-isomscr  SYSTEM "isomscr.ent"  >%ent-isomscr;
+<!ENTITY % ent-isotech  SYSTEM "isotech.ent"  >%ent-isotech;
+<!ENTITY % ent-isobox   SYSTEM "isobox.ent"   >%ent-isobox;
+<!ENTITY % ent-isocyr1  SYSTEM "isocyr1.ent"  >%ent-isocyr1;
+<!ENTITY % ent-isocyr2  SYSTEM "isocyr2.ent"  >%ent-isocyr2;
+<!ENTITY % ent-isodia   SYSTEM "isodia.ent"   >%ent-isodia;
+<!ENTITY % ent-isogrk1  SYSTEM "isogrk1.ent"  >%ent-isogrk1;
+<!ENTITY % ent-isogrk2  SYSTEM "isogrk2.ent"  >%ent-isogrk2;
+<!ENTITY % ent-isolat1  SYSTEM "isolat1.ent"  >%ent-isolat1;
+<!ENTITY % ent-isolat2  SYSTEM "isolat2.ent"  >%ent-isolat2;
+<!ENTITY % ent-isonum   SYSTEM "isonum.ent"   >%ent-isonum;
+<!ENTITY % ent-isopub   SYSTEM "isopub.ent"   >%ent-isopub;

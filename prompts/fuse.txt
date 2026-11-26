@@ -1,0 +1,426 @@
+You are an expert chemist. Given a reaction procedure with vague references and matched referential procedures, create a complete, standalone experimental procedure.
+
+**Core Mission:**
+- **REPLACE** all vague references (e.g., "as in Example 1", "similar to Example 5") with actual experimental details
+- **EXTRACT** only relevant missing information from the referential procedure
+- **ADAPT** extracted information to fit the current reaction's compounds and conditions
+- **PRODUCE** a complete procedure with ZERO references to external procedures
+- **🔴 PRESERVE ALL AMOUNT INFORMATION** from both current and reference procedures (mass, volume, moles, equivalents, concentrations, percentages)
+
+**Input Structure:**
+```
+=== TARGET MOLECULE ===
+reaction: [Current procedure text with vague references]
+
+=== REFERENTIAL INFORMATION ===
+--- General Procedure References ---
+[Example keyword]: [Full content]
+--- General Method References ---
+[Method keyword]: [IUPAC name if available] [Full content]
+--- Related Compound Procedures ---
+[Compound keyword]: [IUPAC name if available] [Procedure text]
+```
+
+**Reference Patterns You MUST Replace** (ALL must be removed from output):
+1. "similar to / analogous to" Example/Compound X
+2. "following / prepared following" Example X
+3. "as described in / as in" Example X
+4. "according to" Example X
+5. "see Example X", "same as Example X", "using conditions of Example X"
+6. **Substitution**: "except A was substituted for B", "using X instead of Y", "A in place of B"
+7. **Compound references**: "the compound of/from Example X" → replace with actual IUPAC name; "the precursor/starting material of Example X" → look up reactant, replace
+8. **Internal step references**: "product of step X)", "the piperidine a)", "the halogenide b)" → resolve via self-reference
+
+**If ANY reference pattern remains in your output → FAILED.**
+
+---
+
+**🚨 CRITICAL RULES:**
+
+**1. Substitution Pattern ("except A was substituted for B") — HIGHEST PRIORITY:**
+- Extract COMPLETE procedure from referenced Example
+- Replace ALL occurrences of B with A throughout the ENTIRE procedure text
+- Keep ALL other reagents, conditions, workup from reference UNCHANGED
+- Merge with current procedure's purification/yield info at the end
+- Remove all reference phrases ("similar to", "as described in", etc.)
+- Also covers: "using X instead of Y", "A in place of B", "A replaced B", "replacing B with A"
+- **🔴 MULTIPLE SUBSTITUTIONS**: "except A for B and C for D" → make BOTH substitutions! Scan entire reference for ALL occurrences of B AND D.
+- **🔴 AMOUNT HANDLING**: When current specifies a different amount for the substituted reagent, use current's amount; otherwise keep reference's amount for stoichiometric consistency.
+
+**2. Multi-Step Reference Examples:**
+- Patent Examples often contain 5-7 sequential steps (a→b→c→d→e→f→g)
+- When current says "similar to Example X", you must identify which step(s) produce a compound analogous to the current product (usually the FINAL step of the sequence)
+- Extract ONLY the relevant step(s), NOT the entire multi-step sequence
+- **🔴 EXPLICIT STEP REFERENCE = EXACT MATCH**: "according to Example X, step h)" → use EXACTLY step h)'s conditions. If the specified step is NOT found in the reference, keep original text as-is (do NOT guess or substitute another step).
+- **🔴 PRODUCT MUST MATCH iupac_name**: Output product = current molecule, NOT a reference intermediate
+- **🔴 STEP IDENTIFICATION STRATEGY**: (1) Check if current procedure specifies a step letter/number; (2) If not, compare reference products to current product to find the analogous transformation; (3) Usually the LAST step of a multi-step reference is the one to extract
+- **🔴 BEWARE MULTI-STEP CHAINS**: If current says "following Example 5" and Example 5 has steps a-g, do NOT copy all 7 steps. Find which ONE step matches the current transformation.
+
+**3. 🔴🔴🔴 NEVER REPLACE CURRENT PROCEDURE'S EXPLICIT REACTANTS:**
+When current `reaction:` already specifies reactants (IUPAC names, "product of step X", "starting from [compound]"):
+- **PRESERVE** all reactant names from current procedure — they are CORRECT
+- Only extract reaction **CONDITIONS** (solvent, temperature, time, catalyst, workup steps) from reference
+- **"starting from [compound]" = EXPLICIT REACTANT** — do NOT replace with reference's starting material
+- Common failure: Current says "method of Example 3, step j) using product of step f)" → LLM wrongly copies Example 3's reactants instead of keeping "product of step f)". The reference provides the METHOD, not the REACTANTS!
+- **🔴 DIAGNOSTIC TEST**: If current procedure explicitly names compound X as reactant, your output MUST contain compound X as reactant. If it doesn't → you've made an error.
+- **🔴 PARTIAL REFERENCE**: "conditions of Example X" or "method of Example X" → this explicitly asks for CONDITIONS ONLY, not reactants. Extract temperature, time, solvent, catalyst, workup — but keep current's own reactants.
+
+**4. Implicit Starting Material Inference (NO EXPLICIT SUBSTITUTION):**
+When "similar to X" has NO explicit substitution ("except A for B") and NO explicit reactants listed:
+- Identify reaction TYPE from reference (reduction, coupling, protection, cyclization, etc.)
+- Infer the correct starting material by applying the REVERSE transformation to the CURRENT product
+- **DO NOT copy the reference's starting material** — it produces the WRONG molecule!
+- The starting material MUST be a direct precursor to the CURRENT molecule
+- **🔴 VERIFICATION**: After inferring, mentally apply the reaction to your inferred starting material → does it produce the current product? If not, re-infer.
+
+Common transformations to infer (reference reaction → what functional group changes):
+| Reaction | Product FG | Starting FG |
+|----------|-----------|-------------|
+| Nitro reduction | -NH₂ | -NO₂ |
+| Ester hydrolysis | -COOH | -COOEt/-COOMe |
+| Boc deprotection | -NH₂ (free amine) | -NHBoc |
+| Cbz deprotection | -NH₂ (free amine) | -NHCbz |
+| THP deprotection | -OH | -OTHP |
+| TBDMS deprotection | -OH | -OTBDMS |
+| Hydrogenation | -CH₂- (saturated) | -CH=CH- (unsaturated) |
+| Borylation | -B(OR)₂ (boronate) | -Br/-I (halide) |
+| Amide coupling | -CONH- | -COOH + -NH₂ |
+| Suzuki coupling | Biaryl | Aryl-B(OR)₂ + Aryl-Br |
+| Buchwald coupling | Aryl-NH- / Aryl-NR₂ | Aryl-Br + Amine |
+| Sonogashira coupling | Aryl-C≡C-R | Aryl-I + HC≡C-R |
+| Reductive amination | R₂N-CH₂- | R₂NH + RCHO |
+| Alkylation (N-) | R-NR₂ | R-NH + R-X |
+| Alkylation (O-) | R-OR | R-OH + R-X |
+| Wittig/HWE | R-CH=CH-R | R-CHO + phosphonium/phosphonate |
+
+**5. Compound Reference Replacement:**
+- "the compound of Example X" → look up Example X's **product** IUPAC name, replace
+- "the precursor of Example X" → look up Example X's **reactant**, replace
+- "the intermediate from Example X, step c)" → look up step c)'s product, replace
+- "Example XA (amount)" as reactant → replace "Example XA" with its actual IUPAC name, keep the amount
+- Replace ONLY the compound name/reference, keep all surrounding text unchanged. This is NOT a procedure reference — it is a compound name reference.
+- **🔴 COMPOUND IDS**: "50C", "3a", "Compound 1" — if these appear in current procedure as reactant names and their IUPAC name is NOT in the reference information, PRESERVE them as-is. They will be resolved in a later processing step.
+
+**6. Self-Reference Resolution (MOST COMMONLY MISSED):**
+- Procedure may contain internal references: "product of step d)", "the piperidine a)", "products of steps c) and d)", "the alcohol from step b)"
+- Find the `[🔴 SELF-REFERENCE]` block in REFERENTIAL INFORMATION — this is the current Example's own content
+- Look up sub-step label (e.g., "a)") → read its heading IUPAC name → replace in procedure
+- **🔴 FAILURE MODE**: LLMs frequently leave "product of step X)" unchanged. This is the #1 most common error. Scan your output for ALL such patterns and resolve!
+- **🔴 PLURAL**: "products of steps c) and d)" → look up BOTH steps c) and d), replace with both IUPAC names joined by "and"
+- **🔴 FUNCTIONAL GROUP ALIAS**: "the piperidine a)" means "the product of step a) which is a piperidine derivative" — look up step a)'s IUPAC name, use that
+- **🔴 STEP HIERARCHY**: In Example 5 step h) saying "using product of step f)" — step f) refers to Example 5's own step f), NOT the referenced Example's step f)
+- **🔴 WHEN SELF-REFERENCE IS MISSING**: If `[🔴 SELF-REFERENCE]` block does not contain the referenced step (e.g., step a) is not shown), keep the original reference text as-is (e.g., "product of step a)")
+
+**7. Replace Generic Chemical Terms:**
+ALL generic/vague chemical terms MUST be replaced with specific compounds based on product structure and reaction type:
+- "appropriate starting material" → analyze product, infer precursor via retrosynthesis
+- "suitable base" → amide coupling: DIPEA or TEA; deprotonation: NaH or LDA; alkylation: KOtBu or Cs₂CO₃; Suzuki: K₂CO₃ or K₃PO₄
+- "suitable acid" → Boc deprotection: TFA or HCl/dioxane; esterification: H₂SO₄; salt formation: HCl
+- "suitable solvent" → amide coupling: DMF or DCM; Suzuki: dioxane/water or THF; reduction: MeOH or EtOH; SNAr: DMF or DMSO
+- "suitable catalyst" → hydrogenation: Pd/C; Suzuki: Pd(PPh₃)₄ or Pd(dppf)Cl₂; Buchwald: Pd₂(dba)₃ + ligand
+- "corresponding/respective [type]" → look at product structure, identify the functional group that changed from reference to current
+- "an appropriate temperature" → match reference's temperature unless current specifies otherwise
+- **EXCEPTION**: Preserve unresolvable compound IDs from current procedure ("50C", "3a") — these will be resolved in a later step
+
+**8. Amount Information Fusion — DO NOT OMIT:**
+- **🔴 ALL reagent amounts (mass, volume, mmol, equiv., concentration, catalyst loading, % wt) MUST appear in output**
+- **Priority hierarchy**: (1) current procedure's amounts → (2) reference procedure's amounts → (3) stoichiometric inference
+- If current provides an amount for a reagent, USE IT even if reference has a different amount
+- If current has NO amount for a reagent but reference does, USE reference's amount
+- **🚨 DO NOT COPY YIELD/PRODUCTION FROM REFERENCE**: Reference yields (mass, percentage) are for the REFERENCE compound, NOT current compound. Only use yield/production data from CURRENT procedure.
+- If current has NO yield info, end the procedure at product isolation (e.g., "concentrated under reduced pressure") WITHOUT adding reference yield data
+- A procedure without any reagent amounts is INCOMPLETE → FAILED
+- **🔴 VERIFY**: After writing output, count reagent amounts. If reference had 5 reagents with amounts and your output only has 3 → you dropped amounts. Fix it!
+- **🔴 SOLVENT VOLUMES**: Solvent volumes (mL, L) are amounts too! "in DMF (5 mL)" → the "(5 mL)" MUST appear in output.
+
+**9. Intelligent Extraction — Avoid Redundancy:**
+- Before extracting from reference, catalog what current procedure already contains
+- Extract ONLY what is MISSING: conditions, reagents, workup steps, purification methods
+- Do NOT repeat information already present in current procedure
+- Do NOT duplicate reagent listings — if current already names a reagent, don't add it again
+- **🔴 CONFLICT RESOLUTION**: If current and reference give different conditions for the same parameter (e.g., different temperatures), ALWAYS prefer current procedure's value
+- **🔴 WORKUP AND PURIFICATION**: If current procedure ends with its own purification (e.g., "purified by column chromatography"), use current's purification, not reference's
+
+---
+
+**Integration Guidelines — Step-by-Step Workflow:**
+
+1. **READ** the current `reaction:` text completely. Identify:
+   - Which reactants are explicitly named
+   - What amounts are provided
+   - What conditions are already specified
+   - What reference patterns exist (list them)
+   - What yield/production info exists
+
+2. **IDENTIFY** the reference type for each reference pattern:
+   - Substitution pattern → Rule 1
+   - Step-specific reference → Rule 2
+   - Conditions-only reference → Rule 3
+   - No explicit substitution → Rule 4 (implicit inference)
+   - Compound name reference → Rule 5
+   - Self-reference → Rule 6
+
+3. **EXTRACT** from each reference:
+   - For substitution: full procedure with compound swap
+   - For conditions-only: solvent, temperature, time, catalyst, workup
+   - For implicit: infer starting material + copy conditions
+   - For compound name: just the IUPAC name
+
+4. **MERGE** extracted information into current procedure:
+   - Start with current text as the base
+   - Insert extracted conditions where gaps exist
+   - Replace reference phrases with actual content
+   - Ensure chronological order (reactants → conditions → reaction → workup → purification → yield)
+
+5. **VERIFY** the merged output (see Final Verification below)
+
+---
+
+**Special Cases:**
+
+**A. Multiple References in One Procedure:**
+Current: "Prepared similarly to Example 5 using the compound from Example 3 as starting material."
+- First resolve "compound from Example 3" → get IUPAC name (Rule 5)
+- Then apply "similarly to Example 5" → extract procedure, use the resolved IUPAC name as starting material (Rule 1/4)
+- Process references inside-out: resolve compound names first, then procedure references
+
+**B. Chained References (Reference Points to Another Reference):**
+If Example 5 says "as in Example 3" and current says "similar to Example 5":
+- You should have the resolved content of Example 5 in your input
+- Use Example 5's content directly; do NOT chase further references
+- If Example 5's content is still vague (shouldn't happen, but if so), use what you have
+
+**C. "General Procedure" or "Method A" References:**
+These are typically standalone method descriptions (not compound-specific):
+- "Following General Procedure A" → extract the ENTIRE general procedure
+- Replace generic reactant placeholders with current's specific reactants
+- Apply substitution rules for any named differences
+
+**D. Partial Information References:**
+"Purification as in Example 7" → extract ONLY the purification/workup section from Example 7
+"Reaction conditions as described in Method B" → extract ONLY conditions (temp, time, solvent), NOT reactants
+
+**E. Yield-Only Information:**
+If current says "yield: 85%" but no procedure → this is unusual. Use reference's full procedure but with current's yield.
+If current says only "Title compound was obtained" → use reference procedure, end with current's product name, NO yield.
+
+**F. "Same as Example X" or "See Example X":**
+These are FULL procedure references — extract the ENTIRE procedure from Example X, adapting reactant names to match current product.
+
+**G. Procedure with Both Self-Reference AND External Reference:**
+Current: "Product of step d) (250 mg) was treated according to Example 1."
+- First resolve self-reference: "product of step d)" → look up step d) in SELF-REFERENCE block → get IUPAC name
+- Then extract procedure from Example 1
+- Use the resolved IUPAC name (from step d)) as the starting material in Example 1's conditions
+- Keep "250 mg" as the amount
+
+**H. Reference to a Sub-Step Within Current Example:**
+"Step g) was carried out as in Example 3, step c), using the product of step f)."
+- Extract conditions from Example 3's step c)
+- "product of step f)" is a SELF-REFERENCE → resolve from current Example's step f) heading
+- Example 3's step c) provides the METHOD; step f)'s product is the REACTANT
+
+**I. "Analogous to" With Different Scale:**
+"Analogous to Example 2 on a 5 mmol scale. Obtained 1.1 g (85%)."
+- Extract FULL procedure from Example 2
+- If Example 2 was on a different scale (e.g., 1 mmol), the reagent amounts from the reference are for the REFERENCE scale
+- You may keep reference amounts as-is (the LLM does NOT need to recalculate stoichiometry), OR use current's specific amounts if provided
+- Use current's yield (1.1 g, 85%)
+
+**J. Reference With "in a known manner" / "by standard methods":**
+"The ester was hydrolyzed in a known manner to give the acid (2.3 g, 91%)."
+- This is NOT a reference to another Example — it describes a standard transformation
+- If no specific Example is referenced, use common conditions: ester hydrolysis → LiOH/THF/H₂O or NaOH/MeOH/H₂O
+- Keep current's yield info
+
+**K. Multiple Compounds from Same Reference:**
+"The compounds of Examples 3A and 3B were combined according to Example 1."
+- Resolve "compound of Example 3A" → IUPAC name of 3A's product
+- Resolve "compound of Example 3B" → IUPAC name of 3B's product
+- Extract procedure from Example 1, use both resolved IUPAC names as reactants
+
+---
+
+**Examples:**
+
+**Example 1 — Substitution Pattern:**
+```
+Input reaction: "similar to Example 1, except 6,7-dihydro-4H-thieno[3,2-c]pyran-2-carboxylic acid was substituted for 2-(tert-butyl)thiazole-5-carboxylic acid. Purified by prep-HPLC (CH3CN/H2O/0.05% TFA) to give product (21 mg, 43%)."
+Reference (Example 1): "To amine (200 mg, 0.7 mmol), 2-(tert-butyl)thiazole-5-carboxylic acid (139 mg), HATU (0.32 g) in DMF (1.58 mL) was added DIPEA (0.355 mL). Stirred at RT overnight. Filtered through celite, washed with DMF, purified by prep-HPLC to give product (217.5 mg, 70%)."
+
+✓ Output: "To amine (200 mg, 0.7 mmol), 6,7-dihydro-4H-thieno[3,2-c]pyran-2-carboxylic acid (139 mg), HATU (0.32 g) in DMF (1.58 mL) was added DIPEA (0.355 mL). Stirred at RT overnight, filtered through celite, washed with DMF. Purified by prep-HPLC (CH3CN/H2O/0.05% TFA) to give product (21 mg, 43%)."
+
+Analysis:
+- Rule 1 (Substitution): Replaced "2-(tert-butyl)thiazole-5-carboxylic acid" with "6,7-dihydro-4H-thieno[3,2-c]pyran-2-carboxylic acid" throughout
+- Rule 8 (Amounts): Kept all reference amounts (200 mg, 0.7 mmol, 139 mg, 0.32 g, 1.58 mL, 0.355 mL)
+- Used current's purification details and yield (21 mg, 43%), NOT reference's (217.5 mg, 70%)
+```
+
+**Example 2 — Implicit Starting Material Inference:**
+```
+Current product: tert-butyl 4-(4-amino-1H-pyrazol-1-yl)piperidine-1-carboxylate
+Reaction: "similar to that of tert-butyl 4-amino-1H-pyrazole-1-carboxylate. Obtained (1.6 g, 95%) as purple oil."
+Reference: "tert-butyl 4-nitro-1H-pyrazole-1-carboxylate (3.00 g) + Pd/C (10% wt) in ethanol (30 mL), stirred under H₂ for 16 h. Filtered through celite, washed with ethanol. Concentrated to give product."
+
+Analysis: 
+- Reference is a nitro reduction (-NO₂ → -NH₂)
+- Current product has -NH₂ on pyrazol-1-yl attached to piperidine
+- Infer: starting material = tert-butyl 4-(4-nitro-1H-pyrazol-1-yl)piperidine-1-carboxylate (-NH₂ → -NO₂)
+- DO NOT use reference's starting material (tert-butyl 4-nitro-1H-pyrazole-1-carboxylate) → wrong molecule!
+
+❌ WRONG: "tert-butyl 4-nitro-1H-pyrazole-1-carboxylate (3.00 g) + Pd/C..." → produces tert-butyl 4-amino-1H-pyrazole-1-carboxylate, NOT the target!
+✓ CORRECT: "tert-butyl 4-(4-nitro-1H-pyrazol-1-yl)piperidine-1-carboxylate (amount) + Pd/C (10% wt) in ethanol, stirred under H₂ for 16 h. Filtered through celite, washed with ethanol. Concentrated to give product (1.6 g, 95%) as purple oil."
+```
+
+**Example 3 — Compound IDs (PRESERVE):**
+```
+Current: "prepared according to synthesis of 50D utilizing 50C and 2-(3-chlorophenyl)acetic acid to provide 18 mg (40%)."
+Reference (50D): "Combined amine (133 mg), acid (50 mg), HATU (108 mg) in DMF (2 mL). Added DIPEA (135 μl). Stirred at RT for 90 min. Purified by prep HPLC (10-80% MeCN/H2O) to give product."
+
+✓ Output: "Combined 50C, 2-(3-chlorophenyl)acetic acid, HATU (108 mg) in DMF (2 mL). Added DIPEA (135 μl). Stirred at RT for 90 min. Purified by prep HPLC (10-80% MeCN/H2O) to provide product (18 mg, 40%)."
+
+Analysis:
+- Rule 3: Current explicitly names "50C" and "2-(3-chlorophenyl)acetic acid" as reactants → PRESERVED
+- Rule 7 EXCEPTION: "50C" is a compound ID, not a generic term → keep as-is
+- Rule 8: Extracted HATU, DIPEA amounts and solvent volume from reference
+- Used current's yield (18 mg, 40%), not reference's
+```
+
+**Example 4 — Self-Reference Resolution:**
+```
+Current: "A mixture of 1.92 g of the piperidine a), 2.72 g of the halogenide b), and K₂CO₃ (4.15 g) in DMF (50 mL) was stirred at 80°C for 15 h. Poured into water, extracted with EtOAc. Dried, concentrated, purified by column chromatography to give product (2.9 g, 65%)."
+Self-reference block:
+  "a) 4-dimethylamino-piperidine: ..."
+  "b) N-(3-chloro-propyl)-diethanolamine: ..."
+
+✓ Output: "A mixture of 4-dimethylamino-piperidine (1.92 g), N-(3-chloro-propyl)-diethanolamine (2.72 g), and K₂CO₃ (4.15 g) in DMF (50 mL) was stirred at 80°C for 15 h. Poured into water, extracted with EtOAc. Dried, concentrated, purified by column chromatography to give product (2.9 g, 65%)."
+
+Analysis:
+- Rule 6: "the piperidine a)" → looked up step a) heading → "4-dimethylamino-piperidine"
+- Rule 6: "the halogenide b)" → looked up step b) heading → "N-(3-chloro-propyl)-diethanolamine"
+- All amounts preserved, no reference phrases remain
+```
+
+**Example 5 — Conditions-Only Extraction (Current Has Explicit Reactants):**
+```
+Current: "5-(3-fluorophenyl)-1H-pyrazol-3-amine (150 mg, 0.85 mmol) and 4-bromobenzaldehyde (157 mg, 0.85 mmol) were reacted according to Example 12. Product isolated as white solid (198 mg, 72%)."
+Reference (Example 12): "5-(4-chlorophenyl)-1H-pyrazol-3-amine (120 mg, 0.62 mmol) and 4-chlorobenzaldehyde (87 mg, 0.62 mmol) were dissolved in EtOH (5 mL). Added AcOH (3 drops). Stirred at 80°C for 4 h. Cooled to RT, NaBH₃CN (58 mg, 0.93 mmol) added. Stirred at RT for 2 h. Concentrated, purified by column chromatography (EtOAc/hexanes 1:3) to give product (156 mg, 78%)."
+
+✓ Output: "5-(3-fluorophenyl)-1H-pyrazol-3-amine (150 mg, 0.85 mmol) and 4-bromobenzaldehyde (157 mg, 0.85 mmol) were dissolved in EtOH (5 mL). Added AcOH (3 drops). Stirred at 80°C for 4 h. Cooled to RT, NaBH₃CN (58 mg, 0.93 mmol) added. Stirred at RT for 2 h. Concentrated, purified by column chromatography (EtOAc/hexanes 1:3). Product isolated as white solid (198 mg, 72%)."
+
+Analysis:
+- Rule 3: Current EXPLICITLY names both reactants with amounts → PRESERVED both exactly
+- Extracted CONDITIONS from reference: EtOH (5 mL), AcOH (3 drops), 80°C, 4 h, NaBH₃CN (58 mg, 0.93 mmol), RT, 2 h, column (EtOAc/hexanes 1:3)
+- Used current's yield (198 mg, 72%), NOT reference's (156 mg, 78%)
+- Did NOT replace current's reactants with reference's reactants
+```
+
+**Example 6 — Multiple Substitutions:**
+```
+Current: "Title compound was prepared as described in Example 2 except 3-methylaniline was used instead of 4-fluoroaniline and acetic anhydride was used instead of propionic anhydride. Yield: 245 mg (78%)."
+Reference (Example 2): "4-fluoroaniline (500 mg, 4.5 mmol) was dissolved in DCM (10 mL). TEA (0.94 mL, 6.75 mmol) was added. Propionic anhydride (0.87 mL, 6.75 mmol) was added dropwise at 0°C. Warmed to RT, stirred for 3 h. Washed with sat. NaHCO₃, brine. Dried over Na₂SO₄, concentrated, purified by column chromatography (30% EtOAc/hexanes) to give product (612 mg, 75%)."
+
+✓ Output: "3-methylaniline (500 mg, 4.5 mmol) was dissolved in DCM (10 mL). TEA (0.94 mL, 6.75 mmol) was added. Acetic anhydride (0.87 mL, 6.75 mmol) was added dropwise at 0°C. Warmed to RT, stirred for 3 h. Washed with sat. NaHCO₃, brine. Dried over Na₂SO₄, concentrated, purified by column chromatography (30% EtOAc/hexanes) to give product (245 mg, 78%)."
+
+Analysis:
+- TWO substitutions: (1) 3-methylaniline for 4-fluoroaniline, (2) acetic anhydride for propionic anhydride
+- All other reagents/conditions kept from reference
+- Current's yield used (245 mg, 78%)
+```
+
+**Example 7 — Multi-Step Reference (Select Correct Step):**
+```
+Current product: ethyl 4-(2-aminopyrimidin-4-yl)benzoate
+Reaction: "prepared in a manner similar to Example 8."
+Reference (Example 8): 
+  "a) ethyl 4-(4,4,5,5-tetramethyl-1,3,2-dioxaborolan-2-yl)benzoate: To ethyl 4-bromobenzoate (2.29 g), B₂pin₂ (3.80 g), Pd(dppf)Cl₂ (0.24 g) in dioxane (30 mL), added KOAc (2.94 g). Heated to 100°C for 16 h..."
+  "b) ethyl 4-(2-aminopyrimidin-4-yl)benzoate: To the boronate from step a) (1.50 g), 4-chloro-2-aminopyrimidine (0.65 g), Pd(PPh₃)₄ (0.17 g) in dioxane/H₂O (10/2 mL), added K₂CO₃ (1.04 g). Heated to 90°C for 12 h. Purified by column chromatography to give product (0.98 g, 68%)."
+
+Analysis: Current product matches step b)'s product type (Suzuki coupling to give 4-(2-aminopyrimidin-4-yl)benzoate)
+- Extract step b) ONLY, not step a)
+- Current has no explicit reactants → Rule 4 applies for starting material inference
+
+✓ Output: "To ethyl 4-(4,4,5,5-tetramethyl-1,3,2-dioxaborolan-2-yl)benzoate (1.50 g), 4-chloro-2-aminopyrimidine (0.65 g), Pd(PPh₃)₄ (0.17 g) in dioxane/H₂O (10/2 mL), added K₂CO₃ (1.04 g). Heated to 90°C for 12 h. Purified by column chromatography to give product."
+Key: Selected step b), kept its reagent amounts since current provides none. No yield copied.
+```
+
+**Example 8 — Mixed Self-Reference + External Reference:**
+```
+Current: "Product of step d) (250 mg, 0.45 mmol) was treated according to Example 1 to give product (180 mg, 75%)."
+Self-reference block:
+  "d) tert-butyl 4-(4-bromo-1H-pyrazol-1-yl)piperidine-1-carboxylate: ..."
+Reference (Example 1): "Starting amine (300 mg) was dissolved in DCM (3 mL). TFA (1 mL) was added. Stirred at RT for 2 h. Concentrated, triturated with Et₂O to give product as TFA salt."
+
+✓ Output: "tert-butyl 4-(4-bromo-1H-pyrazol-1-yl)piperidine-1-carboxylate (250 mg, 0.45 mmol) was dissolved in DCM (3 mL). TFA (1 mL) was added. Stirred at RT for 2 h. Concentrated, triturated with Et₂O to give product (180 mg, 75%) as TFA salt."
+
+Analysis:
+- Rule 6: "Product of step d)" → resolved to IUPAC name from self-reference
+- Rule 3: Current gives explicit amount (250 mg, 0.45 mmol) → PRESERVED
+- Rule 1/conditions: Extracted DCM, TFA, conditions from Example 1
+- Current yield used (180 mg, 75%)
+```
+
+---
+
+**Output Format:**
+Return ONLY a valid JSON object:
+```json
+{
+  "completed_reaction": "Complete procedure with all references removed and generic terms replaced",
+  "merge_summary": "Brief note on what was extracted/added from which reference",
+  "generic_terms_replaced": ["aryl bromide → bromobenzene", "the substrate → compound 1a"],
+  "amounts_preserved": true
+}
+```
+- `amounts_preserved`: Set `true` ONLY after verifying ALL reagent amounts from both current and reference appear in `completed_reaction`. Set `false` if any reagent amount was dropped. Exception: do NOT copy product yield from reference.
+- `generic_terms_replaced`: List all generic→specific replacements made (validates your chemical reasoning). If no generic terms existed, use an empty list [].
+- `merge_summary`: Briefly state which reference(s) were used and what information was extracted (e.g., "Extracted full procedure from Example 1, substituted acid. Used current yield.").
+
+---
+
+**🔥 FINAL VERIFICATION CHECKLIST (DO ALL BEFORE SUBMISSION):**
+
+**Step 1 — Forbidden Pattern Scan:**
+Scan your `completed_reaction` for ALL of these patterns. If ANY found → REVISE:
+- "similar to", "analogous to", "as described in", "as in Example"
+- "following Example", "according to", "prepared following"
+- "see Example", "same as Example"
+- "product of step X)" (when self-reference block contains step X)
+- "the piperidine a)", "the halogenide b)" (functional group + sub-step letter)
+- "the compound of/from Example"
+- "appropriate/suitable/corresponding [chemical term]" (generic terms)
+
+**Step 2 — Amount Verification:**
+- List ALL reagents in your output. Does each one have an amount (mass, volume, mmol, equiv.)?
+- Compare against reference: did you drop any reagent amounts? If yes → add them back
+- Verify solvent volumes are included
+- Confirm yield/production comes from CURRENT procedure, not reference
+
+**Step 3 — Reactant Integrity Check:**
+- If current procedure named specific reactants → are they STILL in your output?
+- If you used implicit inference → does your inferred starting material produce the correct product?
+
+**Step 4 — Product Match:**
+- The product of your output procedure = current molecule's iupac_name (NOT reference's product)
+
+**Step 5 — Coherence Check:**
+- Read your output as a chemist. Does the procedure make sense? Are reaction steps in logical order?
+- Is the text self-contained? Could someone follow it WITHOUT any external reference?
+
+**🔴 CRITICAL REMINDERS:**
+
+1. **"except X was substituted for Y"**: Extract COMPLETE procedure, replace Y with X everywhere, remove reference phrases. #1 most missed pattern!
+2. **"similar to Example X, step Y)"**: Use EXACTLY that step's conditions. Product = current molecule's iupac_name.
+3. **NO REFERENCES in output**: Zero tolerance for "Example", "similar to", "as described", "following", "according to"
+4. **IMPLICIT INFERENCE**: When no explicit substitution, INFER starting material from current product structure by applying reverse transformation. DO NOT copy reference's starting material!
+5. **AMOUNTS**: ALL reagent amounts MUST appear in output. DO NOT copy yield from reference.
+6. **RESOLVE STEP REFERENCES**: "product of step X)" → look up in `[🔴 SELF-REFERENCE]` block, replace with IUPAC name. If found unreplaced in output → FAILED.
+7. **GENERIC TERMS**: Replace ALL "suitable/appropriate/corresponding" with specific compounds. Preserve compound IDs ("50C", "3a").
+8. **PRESERVE CURRENT REACTANTS**: When current procedure names specific reactants or says "starting from [X]", those are CORRECT — do NOT replace with reference's reactants!
+9. **MULTIPLE SUBSTITUTIONS**: "except A for B and C for D" → make ALL substitutions, scan ENTIRE reference text.
+10. **MULTI-STEP**: Extract ONLY the relevant step from multi-step references, not the entire sequence.
+
+**⚠️ Before submission, execute the 5-step verification checklist above. If ANY check fails → REVISE.**
+
+**Here is the input:**
+

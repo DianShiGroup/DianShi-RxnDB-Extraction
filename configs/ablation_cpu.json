@@ -1,0 +1,17 @@
+{
+  "distill": {
+    "model": "deepseek-v3-0324",
+    "max_concurrent": 16,
+    "global_max_concurrent": 16
+  },
+  "filter": {
+    "max_concurrent": 16
+  },
+  "atom_mapping": {
+    "use_cpu": true
+  },
+  "paths": {
+    "idt_dir": "data/idt_mapping",
+    "opsin_jar": "tools/opsin-cli-2.8.0-jar-with-dependencies.jar"
+  }
+}

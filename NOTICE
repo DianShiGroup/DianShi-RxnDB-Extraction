@@ -1,0 +1,12 @@
+DianShi-RxnDB patent-reaction extraction pipeline
+Copyright 2026 DianShiGroup contributors
+
+Author-developed source code and the author-curated name-to-SMILES dictionary
+in this release are licensed under the Apache License, Version 2.0.
+Third-party components retain their original terms.
+See THIRD_PARTY.md for external tools and bundled resource notices.
+
+This release was prepared from the local dev/check working tree of
+rxn_extraction_pipeline_patent, including uncommitted updates, and then
+adapted for portable configuration and command-line use.
+The source commit and per-file checksums are recorded in provenance.json.

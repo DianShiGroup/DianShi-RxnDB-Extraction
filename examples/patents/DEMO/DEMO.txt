@@ -1,0 +1,10 @@
+PATN
+TTL  Synthetic demonstration only
+DETD
+PAC  Example 1
+PAR  Combine acetic acid and ethanol, heat the mixture, and isolate ethyl acetate.
+PAC  Example 2
+PAR  Following the procedure of Example 1, replace ethanol with methanol to obtain methyl acetate.
+CLMS
+PAC  Claim 1
+PAR  Synthetic demonstration.

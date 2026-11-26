@@ -1,0 +1,12 @@
+{
+  "demo.png": [
+    {
+      "idt": "1",
+      "smiles": "CC(=O)O"
+    },
+    {
+      "idt": "2",
+      "smiles": "CCOC(C)=O"
+    }
+  ]
+}

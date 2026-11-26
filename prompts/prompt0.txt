@@ -1,0 +1,525 @@
+You will be given a piece of text.
+First, determine whether it contains a chemical reaction. If yes, extract the key factors of the chemical reaction.
+
+Your task:
+- Identify and extract the key factors of the chemical reaction.
+- Determine if the paragraph contains references to general procedures.
+- Output the extracted information in the specified JSON format.
+
+Extraction Scope:
+- Reaction conditions typically appear around the reaction arrow (above, below, or beside it).
+- If the condition is written in multiple lines, analyze each line separately.
+- **SLASH SEPARATOR RULE**: When a substance contains "/" and appears to be two alternatives (e.g., "Et3N / pyridine", "DCM / THF"), extract BOTH substances as separate entries.
+  * Example: "Et3N / pyridine (1.2 equiv.)" → Create TWO entries: "Et3N" and "pyridine", both with "1.2 equiv."
+  * Example: "DCM / CHCl3 (10 mL)" → Create TWO entries: "DCM" and "CHCl3", both with "10 mL"
+  * Exception: Solvent mixture ratios (e.g., "DCM/MeOH 9:1") should be treated as mixed solvents with calculated individual amounts
+- If the condition contains chemical structure images, convert them into IUPAC names first, then analyze as normal substances.
+- If the condition is written like "0deg–RT" or "–78degC to 25degC", where "-" or "to" indicates a temperature change, classify it as "cooling_heating_condition".
+- The "workup" field is located within each stage in the "stages" array. **Workup = post-reaction purification/isolation operations.** A step is workup if and only if ALL three conditions are met: ① the target product has already formed, ② the operation aims to separate/purify (not form new chemical bonds), and ③ the product's molecular structure is unchanged. Workup includes: quenching, pH adjustment/neutralization, dilution, extraction, washing, drying, filtration, concentration/evaporation, purification (chromatography, recrystallization, trituration, prep-HPLC), phase separation, azeotropic concentration. Extract the relevant workup text directly from the original paragraph. If a stage has no workup, omit or leave empty.
+  * **🔴 NOT workup (still reaction steps)**: salt formation ("add HCl until cloudy" → product becomes HCl salt, structure changes), terminal reduction/deprotection ("reduction with H2/Pd/C", "treated with TFA" → bonds change), inter-step resin washing in solid-phase synthesis.
+- **WORKUP EXTRACTION RULE**: DO NOT extract ANY chemicals from workup. Only extract workup TEXT.
+  * Workup chemicals should NEVER appear in: substances, reagents, catalyst, or solvent
+  * Examples of TRUE WORKUP (DO NOT extract): "filtered through Celite", "washed with water/brine", "extracted with EtOAc", "dried over Na2SO4", "quenched with NH4Cl/MeOH/ice water", "neutralized/basified/acidified with", "diluted with", "azeotropically concentrated with toluene"
+  * Examples of REACTION STEPS (DO EXTRACT - NOT workup): "reduction with hydrogen over Pd/C" → H2 (reagents) + Pd/C (catalyst); "treated with 4M HCl in dioxane" → HCl (reagents) + dioxane (solvent); "add HCl in ether until cloudy" → salt formation, NOT workup!
+  * Key distinction: If the operation changes the product's chemical structure (salt formation, deprotection, reduction) → reaction step. If only separating/purifying → workup.
+
+- **DO NOT EXTRACT**: Filtration aids (Celite, silica gel, MgSO4, Na2SO4, activated charcoal). Only extract specific, identifiable compounds.
+
+**REACTANTS EXTRACTION**: 
+- Reactants are starting materials that undergo chemical transformation to form the product
+- MUST extract reactants even if amount is missing
+- **🔴 CRITICAL - SHORT SENTENCE EXTRACTION**: Even VERY SHORT sentences (1-2 sentences) MUST extract reactants if they mention starting materials!
+- **🔴 CRITICAL**: Extract SPECIFIC compound names even when generic descriptions (e.g., "appropriate starting material", "suitable solvent", "base") are present!
+- **Key patterns**: "prepared from X and Y", "except that X was used instead of Y", "was added X", "reacting with X", "by alkylation with X", "prepared by [reaction] with X" → Extract all mentioned compounds as reactants!
+- Example: "Similarly prepared from 4-bromo-phenol and allyl phtalimide." → Extract both compounds as reactants
+- Example: "Similarly prepared by alkylation with 2-cyano-benzylbromide." → Extract "2-cyano-benzylbromide" as reactant
+
+**HYDROGEN GAS EXTRACTION IN HYDROGENATION REACTIONS**:
+- ALWAYS extract hydrogen gas (H2, hydrogen) as REAGENTS in hydrogenation/reduction reactions
+- Common patterns: "under hydrogen atmosphere", "reduction with hydrogen", "hydrogenated under H2"
+- Role: Hydrogen is a REAGENT (not reactant)
+
+**CATALYST vs REAGENTS DISTINCTION**:
+
+- **Catalyst**: Metal catalysts, ligands, AND organocatalysts used in small/catalytic amounts that are NOT consumed
+  * Indicators: "catalyst", "catalytic amount", "mol %", very small equivalents (< 0.5 equiv.), **"drops"**, **"occasional addition"**
+  * **🔴 CRITICAL - DO NOT MISS CATALYST EXTRACTIONS**: Catalysts can be added in VERY SMALL amounts. Look for these patterns:
+    - "add 2 drops of DMF as a catalyst" → DMF is catalyst
+    - "occasionally treating with a drop of acetic acid" → acetic acid is catalyst (pH control)
+  * Classify as catalyst:
+    - Transition metal catalysts: Pd(OAc)2, Pd2(dba)3, Pd(PPh3)4, PdCl2, Pd/C, Ni(cod)2, NiCl2, CuI, CuBr, etc.
+    - Phosphine ligands: S-Phos, XPhos, RuPhos, DavePhos, dppf, dppp, dppe, BINAP, Xantphos, PPh3, PCy3, P(tBu)3, and any compound ending in -Phos
+    - Organocatalysts: DMAP (4-dimethylaminopyridine), DMAP derivatives, imidazole, N-methylimidazole, DBU, and similar nucleophilic catalysts **[ALWAYS catalyst regardless of amount]**
+    - Acids/bases in catalytic amounts: DMF (drops), acetic acid (drops for pH), TFA (catalytic), etc.
+
+- **Reagents**: Substances consumed in the reaction or used in stoichiometric/excess amounts
+  * Indicators: Stoichiometric amounts (≥ 1 equiv.), large excess
+  * Examples: Bases, oxidants, reducing agents, coupling reagents
+
+- **Classification priority**:
+  1. Metal catalyst, phosphine ligand, or organocatalyst (DMAP, DBU, imidazole, etc.) → "catalyst" **[chemical nature overrides amount]**
+  2. Equivalents ≥ 0.5 and NOT a catalyst → "reagents"
+  3. If uncertain → "reagents"
+
+- **Common patterns**:
+  * "Pd(OAc)2 (5 mol%), S-Phos (10 mol%)" → BOTH are catalyst
+  * "Pd2(dba)3 (2.5 mol%), XPhos (5 mol%), Cs2CO3 (2 equiv.)" → Pd2(dba)3 and XPhos are catalyst, Cs2CO3 is reagents
+  * "DMAP (3 equiv.)" → catalyst (NOT reagents, even if amount is large)
+
+For stage-specific conditions, assign exactly one role from:
+  time, temperature, atmosphere, pressure, PH, stirring_speed, vacuum_condition, light_condition, cooling_heating_condition, solvent
+
+Processing Rules:
+- **🔴 SOLVATE/ADDUCT COMPOUND RULE - SPLIT INTO MULTIPLE ENTRIES**: When a compound contains a solvate/adduct form, you MUST split it into separate compounds.
+  
+  * **Splitting Patterns** (ALL require splitting):
+    1. **Dot separator**: "Compound_A.Compound_B" → TWO entries
+    2. **Middle dot**: "Compound_A·Compound_B" → TWO entries
+    3. **No separator**: "Compound_ASolvent" → TWO entries
+    4. **"with" keyword**: "Compound_A with Compound_B" → TWO entries
+    5. **"complex with"**: "Compound_A complex with Compound_B" → TWO entries
+    6. **"solvate"**: "Compound_A solvate" or "Compound_A solvate with Solvent" → Split the main compound and solvent
+  
+  * **Examples**:
+    - "Pd(dppf)Cl2.DCM" or "Pd(dppf)Cl2·CH2Cl2" → TWO entries: "Pd(dppf)Cl2" (catalyst, chemical_name: "[1,1'-bis(diphenylphosphino)ferrocene]dichloropalladium(II)") AND "DCM" (catalyst)
+    - "palladium(II) dichloride (dppf) complex with dichloromethane" → TWO entries: main complex (catalyst) AND "dichloromethane" (catalyst)
+    - "Pd(OAc)2 with PPh3" → TWO entries: "Pd(OAc)2" (catalyst) AND "PPh3" (catalyst)
+  
+  * **🔴 EXCEPTION - Hydrates (do NOT split)**:
+    - "NiCl2.6H2O" → Keep as ONE entry: "NiCl2.6H2O" (chemical_name: "nickel(II) chloride hexahydrate")
+    - "CoCl2·6H2O" → Keep as ONE entry (hydrate)
+    - **Key distinction**: If the second component is water with a number (e.g., "6H2O", "2H2O"), it's a hydrate → keep as ONE entry
+  
+  * **Key Decision Rule**: 
+    - Second component is a **common solvent** (DCM, CH2Cl2, THF, Et2O, toluene, benzene, etc.) → **SPLIT** into two entries
+    - Second component is **nH2O** (hydrate) → **KEEP** as one entry
+  
+  * **🔴 CRITICAL**: For complex catalysts like Pd(dppf)Cl2, keep FULL IUPAC name (e.g., "[1,1'-bis(diphenylphosphino)ferrocene]dichloropalladium(II)"), do NOT simplify to just "palladium" (that's only for supported catalysts like Pd/C)
+  
+- **🔴 SOLUTION IN SOLVENT RULE - SPLIT SOLUTE AND SOLVENT**: When a compound is described as "X in Y" or "XM Y in Z" (solution form), you MUST extract the solute and solvent separately with different roles.
+  * **Pattern**: "[concentration] compound_A in compound_B" → Split into solute (reagents) and solvent (solvent)
+  * **Pattern**: "[percentage]% compound_A in compound_B" → Split into solute (reagents) and solvent (solvent)
+  * **Examples**:
+    - "4M HCl in dioxane" → TWO entries: "HCl" (reagents, amount: "4M") AND "dioxane" (solvent)
+    - "1M TBAF in THF" → TWO entries: "TBAF" (reagents, amount: "1M") AND "THF" (solvent)
+    - "2M NaOH in water" → TWO entries: "NaOH" (reagents, amount: "2M") AND "water" (solvent)
+    - "33% methylamine in ethanol" → TWO entries: "methylamine" (reagents, amount: "33%") AND "ethanol" (solvent) (MUST split, do NOT keep as single entry!)
+    - "0.5M LDA in THF/hexane" → THREE entries: "LDA" (reagents, amount: "0.5M"), "THF" (solvent), "hexane" (solvent)
+  * **Role assignment**:
+    - The solute (active compound) → classify based on its nature (usually "reagents" for acids/bases, "catalyst" for metal complexes)
+    - The solvent carrier → always classify as "solvent"
+  * **Amount handling**: The concentration (e.g., "4M", "1M") or percentage (e.g., "33%") belongs to the solute, not the solvent
+  * **🔴 CRITICAL**: Percentage solutions (e.g., "33% methylamine in ethanol") MUST be split - do NOT keep as a single compound entry!
+- **⚠️ CRITICAL AMOUNT UNIT RULE**: The "amount" field MUST include units. DO NOT extract standalone numbers without units. If a number lacks units in the original text, DO NOT extract it as an amount.
+  * ✓ CORRECT: "100 mg", "2.5 mmol", "10 mL", "1.5 equiv.", "80degC", "2 h"
+  * ✗ WRONG: "100", "2.5", "10" (missing units)
+  * If no unit is specified, leave the amount field as empty string ""
+- **🔴🔴🔴 CRITICAL - COMPLETE AMOUNT EXTRACTION RULE**: You MUST extract ALL amount-related information for each compound into the "amount" field. This is CRITICAL for downstream processing!
+  * **Extract ALL of these when present**: mass (mg, g, kg), volume (mL, μL, L), moles (mmol, mol), equivalents (equiv., eq), concentration (M, mM), percentage (%, mol%, w/w)
+  * **Combine all amount info**: If a compound has multiple amount types, combine them ALL in the amount field
+  * **Example**: "compound 1 (100 mg, 0.5 mmol, 1.2 equiv.)" → amount: "100 mg, 0.5 mmol, 1.2 equiv." (include ALL three!)
+  * **Example**: "NaOH (2M, 5 mL, 10 mmol)" → amount: "2M, 5 mL, 10 mmol" (include ALL!)
+  * **❌ WRONG**: Only extracting partial amount info (e.g., just "100 mg" when "0.5 mmol" is also present)
+  * **🎯 KEY PRINCIPLE**: The amount field should contain ALL quantitative information associated with that compound
+- **⚠️ TEMPERATURE FORMAT STANDARDIZATION**: All temperature values MUST be standardized to degC/degF format (NOT °C/°F symbols).
+  * Standardize to: use degC, degF, K as units
+  * Convert: "°C" → "degC", "℃" → "degC", "°F" → "degF", "℉" → "degF", "deg C" → "degC"
+  * Examples: "80degC", "RT" (room temperature), "reflux", "-78degC", "25 degC" → "25degC"
+  * Keep descriptive terms: "RT", "room temperature", "ambient temperature", "reflux", "ice bath"
+  * Range format: "0degC to 25degC" or "0-25degC" (preserve as-is for cooling_heating_condition)
+- **⚠️ TIME FORMAT STANDARDIZATION**: Standardize time values with proper units.
+  * Use: h (hours), min (minutes), s (seconds), d (days)
+  * Examples: "2 hours" → "2 h", "30 minutes" → "30 min", "overnight" (keep as-is)
+- **⚠️ PRESSURE FORMAT STANDARDIZATION**: Standardize pressure values with units.
+  * Common units: atm, bar, mmHg, torr, Pa, kPa, MPa, psi
+  * Examples: "1 atm", "reduced pressure", "vacuum", "5 bar"
+- **⚠️ CRITICAL IDENTIFIER EXTRACTION RULE**: When extracting any compound identifier/reference, ALWAYS remove ALL prefixes. Keep ONLY the core identifier (numbers/letters). This is mandatory for ALL identifiers in reactants, products, catalyst, reagents, substances, and stages.
+  * Remove prefixes: "compound", "product", "intermediate", "starting material", chemical class names (e.g., "TCNHPI", "ester", "aldehyde"), or ANY descriptive words
+  * Examples: "Compound 1" → "1", "TCNHPI SI-6" → "SI-6", "product 3a" → "3a", "ester 5b" → "5b", "tert-butyl ester pyrrole 7" → "7", "Pthalimido Pyrrole 4" → "4"
+  * **🔴🔴🔴 GENERIC/DESCRIPTIVE NAME + NUMBER = IDENTIFIER (CRITICAL!)**: When text ends with a standalone number/code and the preceding words are a descriptive/class name (NOT a full IUPAC name), extract ONLY the trailing number as identifier, set is_identifier: true. The key test: **Does the name end with a standalone number that serves as a compound label?** If YES → it's an identifier pattern.
+    - This applies even if the prefix is a single common chemical word like "pyrrole", "sulfone", "ester"! In patent context, "pyrrole 5", "sulfone 2", "aldehyde 3", "Pthalimido Pyrrole 4" are ALL compound references where the number is the identifier.
+    - Examples: "pyrrole 5" → "5", "sulfone 2" → "2", "aldehyde 3" → "3", "Pthalimido Pyrrole 4" → "4", "tert-butyl ester pyrrole 7" → "7", "crude sulfone 2" → "2", "chloropyridine 6" → "6", "SnAr adduct 7" → "7"
+    - **How to distinguish from IUPAC names**: True IUPAC names have numbers INSIDE the name connected by hyphens (e.g., "2-methylpyridine", "4-chlorobenzaldehyde"). Identifier patterns have a standalone number at the END separated by a space (e.g., "pyrrole 5", NOT "pyrrole-5-carboxylate").
+  * The identifier is: standalone numbers, letter-number combinations, or alphanumeric codes ONLY
+  * **🔴 EXCEPTION - COMPOUND REFERENCES (Example/Formula as compound)**: When a compound is referenced ONLY by Example/Formula number (no IUPAC name), extract the identifier and set is_identifier to TRUE:
+    - **Pattern 1**: "Example 3A (75 mg)" as reactant → content: "3A", chemical_name: "3A", is_identifier: true, amount: "75 mg"
+    - **Pattern 2**: "the compound of Example 6" → content: "6", chemical_name: "6", is_identifier: true
+    - **Pattern 3**: "the compound from example 24" → content: "24", chemical_name: "24", is_identifier: true
+    - **Pattern 4**: "the compound of General Formula (4)" → content: "4", chemical_name: "4", is_identifier: true
+    - **Key principle**: Extract ONLY the number/letter identifier, remove "Example"/"General Formula" prefix, set is_identifier: true
+    - **Rationale**: These are compound references that will be resolved later through keyword matching
+- **⚠️ DO NOT EXTRACT INTERMEDIATES**: DO NOT extract or assign roles to any substances explicitly labeled as "intermediate", "intermediate product", or similar terms. Skip these substances entirely in the extraction process.
+  * Examples: "intermediate 5", "intermediate product A", "the intermediate" → DO NOT EXTRACT
+  * **🔴 CRITICAL - GENERIC INTERMEDIATE NAMES**: DO NOT extract intermediates with ONLY generic/descriptive names like "aldehyde intermediate", "obtained intermediate", "crude intermediate", "intermediate compound", "ester intermediate". These lack specific chemical identity and MUST be skipped!
+    - ❌ DO NOT EXTRACT: "aldehyde intermediate", "obtained intermediate", "intermediate product", "crude intermediate"
+    - ✅ CAN EXTRACT: "benzyl alcohol", "4-chlorobenzaldehyde" (these are specific chemical names, NOT generic intermediates)
+  * **🔴 DO NOT EXTRACT intermediate products from multi-step procedures**: When a procedure describes multiple consecutive steps and an intermediate compound is formed and used in the next step WITHOUT being isolated as the final product, DO NOT extract that intermediate
+  * **🔴 IN SITU INTERMEDIATES (NOT ISOLATED)**: DO NOT extract intermediates used immediately in the same vessel without isolation/purification.
+    - **Key patterns to SKIP**:
+      * "to give [intermediate]. To the/this solution, add..." → DO NOT extract the intermediate
+      * "concentrate to give the acid chloride. Add the acid chloride..." → DO NOT extract "acid chloride"
+      * Generic names: "the crude product", "the aldehyde", "the ester" (when used in situ)
+    - **Only extract if ISOLATED**: "to give benzyl alcohol. The solid was dried. Benzyl alcohol was dissolved..." → CAN extract (isolated)
+  * Common patterns indicating intermediates to SKIP:
+    - "to give [compound X]. To a solution of [compound X]..." → X is an intermediate (skip it)
+    - "provided the aldehyde intermediate. To a solution of this aldehyde..." → "aldehyde intermediate" should NOT be extracted
+  * **Key rule**: If a compound is generated in one step and consumed in the very next step (within the same overall procedure), it's an intermediate → DO NOT EXTRACT
+  * This rule applies to all fields: reactants, catalyst, reagents, substances, products
+- The reaction must include "reactants" and "products" fields.
+- If a condition matches the pattern <substance> (<amount>), then "content" is the substance and "amount" is the value.
+- **CRITICAL EXTRACTION RULE**: "content" field must be EXACTLY copied from the original text without ANY modification, interpretation, or translation. Do NOT paraphrase, expand, or rewrite the original text.
+- STRICTLY FORBIDDEN: "content" field must NEVER contain amount information (e.g., "SOCl2 188 µL", "compound 1 2.5 mmol"). Amount information belongs ONLY in the "amount" field.
+- **ANTI-HALLUCINATION RULE**: All "content" values MUST be directly found and verifiable in the provided text paragraph. Do NOT extract, invent, or modify content that does not exist exactly as written in the source text.
+- STRICTLY FORBIDDEN: Do NOT create "content" values in the format "compound_reference IUPAC_name" (e.g., "compound 1 benzene" or "1a methylcyclohexane"). This is hallucination and must be avoided.
+  - **🔴🔴🔴 CRITICAL IDENTIFIER + IUPAC SEPARATION RULE - STRICTLY ENFORCED - READ CAREFULLY!!!**: When extracting compounds, you MUST distinguish between two cases:
+  
+  **CASE 1 - Identifier ALONE**: "Compound 1 (100 mg)" → content: "1", chemical_name: "1", is_identifier: true
+  
+  **CASE 2 - IUPAC WITH identifier in parentheses**: "benzene (1)" → content: "benzene", chemical_name: "benzene", is_identifier: false (IGNORE identifier in parentheses, extract IUPAC name only)
+  
+  **CASE 2c - GENERIC DESCRIPTOR (NUMBER) = IDENTIFIER**: When the word before `(N)` is a **generic/non-specific** term (NOT a real IUPAC name), extract the parenthesized number as identifier. Generic terms include: "resin", "product", "compound", "solid", "oil", "residue", "filtrate", "mixture", "material", "substrate", "salt", "crude", "intermediate".
+  - "resin (033)" → content: "033", chemical_name: "033", is_identifier: true
+  - "product (5)" → content: "5", chemical_name: "5", is_identifier: true
+  - **Key test**: Can the word before `(N)` be converted to a specific SMILES? If NO → it's generic → extract `(N)` as identifier.
+
+  **CASE 3 - AMBIGUOUS IDENTIFIERS**: If two numbers both look like identifiers, prefer the one in parentheses `(N)` as the true compound id. The other number is part of the compound name.
+
+  **CASE 4 - IUPAC WITH identifier after comma**: "IUPAC_NAME, 23, (3.1 g)" → content: "IUPAC_NAME", chemical_name: "IUPAC_NAME", is_identifier: false. Strip the trailing ", NUMBER" identifier from content. Do NOT confuse with commas inside IUPAC names (e.g., "2,6-difluoro").
+- Any chemical name resolution, expansion, or IUPAC conversion should ONLY be placed in the "chemical_name" field, never in "content".
+  - **⚠️ DESCRIPTOR REMOVAL RULE - CRITICAL FOR SMILES CONVERSION**: When a substance contains descriptive terms, handle content and chemical_name fields differently:
+    * **content field**: Keep the ORIGINAL text exactly as it appears (including descriptive terms)
+    * **chemical_name field**: Remove non-specific descriptive terms that cannot be converted to SMILES
+    * **Terms to remove from chemical_name**: "derivative", "derivatives", "analog", "analogues", "series", "family", "type", "class"
+    * **Examples**:
+      - Original text: "benzene derivatives" 
+        → content: "benzene derivatives", chemical_name: "benzene", is_identifier: false
+      - Original text: "naphthalene analog (2a)"
+        → content: "naphthalene analog", chemical_name: "naphthalene", is_identifier: false (IUPAC name "naphthalene" is present with identifier in parentheses, extract IUPAC name and ignore identifier)
+      - Original text: "pyridine derivatives (100 mg)"
+        → content: "pyridine derivatives", chemical_name: "pyridine", is_identifier: false
+    * **Purpose**: Keep original text in content for traceability, but extract clean chemical names for successful SMILES conversion
+
+- **AMBIGUOUS REFERENCE RULE**: DO NOT extract entities containing words like "corresponding", "respective", "analogous" unless the specific compound can be clearly identified from context (e.g., "corresponding chloride (2)" is OK because "2" identifies it).
+- **COMPOUND IDENTIFICATION RULE**: Only extract content that represents a specific chemical compound or substance. Do NOT extract:
+  * Generic terms (e.g., standalone "solvent", "base", "acid", "catalyst" without specifying which one)
+  * Vague references (e.g., "the mixture", "the solution", "the residue")
+  * Process descriptions (e.g., "stirring", "heating", "cooling")
+  * Equipment names (e.g., "flask", "column", "apparatus")
+  * Non-chemical entities (e.g., "nitrogen", "argon" as atmosphere rather than reagent)
+- **🔴 CRITICAL SOLVENT CLASSIFICATION RULE - STRICT CERTAINTY REQUIRED**: Only classify a substance as "solvent" when you are 100% CERTAIN it serves as a reaction medium. When in doubt, classify as "reagents" instead.
+  * **Definite solvents** (100% certain): Common pure solvents used primarily for dissolution
+    - Examples: DMF, THF, DCM, toluene, acetone, ethanol, water (when clearly used as medium)
+    - Indicators: "dissolved in", "in [solvent]", volume-only measurements (mL, μL, L)
+  * **Classify as reagents** (when uncertain): Substances that may participate in the reaction
+    - Examples: Acids/bases that could react (HCl, NaOH, TFA, pyridine)
+    - Polar solvents that may act as nucleophiles/bases (DMSO with bases, DMF with bases)
+    - Any substance with equivalents mentioned or molar amounts suggesting participation
+  * **Default rule**: If uncertain whether solvent or reagent → choose "reagents"
+
+Special Instructions for "substances":
+  - substances MUST be an array of objects, each with fields: idx, content, amount, chemical_name, is_identifier, equivalence, mmol, role.
+  - **idx**: Sequential integer starting from 0, uniquely identifying each substance in the substances array
+  - **role**: String indicating the substance's role, one of: "reactant", "catalyst", "reagent", "solvent"
+  - **🔴🔴🔴 CRITICAL - EXTRACT ALL COMPOUNDS FROM PARAGRAPH**: The substances array MUST contain ALL compounds mentioned in the procedure paragraph (EXCEPT workup chemicals and products). This is MANDATORY!
+    * **Extract EVERY compound mentioned**: Even if the sentence is very short (e.g., "Similarly prepared by alkylation with 2-cyano-benzylbromide"), you MUST extract "2-cyano-benzylbromide" as a substance!
+    * **Patterns that REQUIRE extraction**: "with X", "from X", "using X", "X and Y", "by [reaction] with X", "alkylation with X", "prepared from X", "X was added", "followed by X", "X was added, followed by Y", etc.
+    * **🔴 SEQUENTIAL ADDITION - DO NOT MISS LATER COMPOUNDS**: When compounds are added sequentially (e.g., "A solution of X and Y in Z was cooled. After stirring, W was added, followed by V"), you MUST extract ALL compounds (X, Y, Z, W, V), not just the ones in the first sentence!
+    * **EXCLUDE**: Workup chemicals (washing, extraction, drying agents), products (stored separately), intermediates (generated and consumed in same procedure)
+    * **INCLUDE**: All reactants, reagents, catalysts, solvents mentioned in the reaction steps
+    * **Example**: "Similarly prepared by alkylation with 2-cyano-benzylbromide." → MUST extract "2-cyano-benzylbromide" as a substance (reactant)!
+  - **🔴 CRITICAL UNIFIED STORAGE RULE**: ALL compounds (reactants, catalysts, reagents, AND solvents) MUST be stored in the substances array
+    * The substances array is the SINGLE SOURCE OF TRUTH for all compound information
+    * Each substance appears ONLY ONCE in the substances array with a unique idx
+    * The reactants, catalyst, reagents, and solvent fields are now SIMPLIFIED to contain only idx lists
+  - **🔴 CRITICAL UNIQUENESS RULE FOR SUBSTANCES**: Each compound in the "substances" field MUST appear only ONCE based on its "content" value.
+    * If the same compound (same content) appears multiple times in the paragraph, keep ONLY the FIRST occurrence
+    * Merge amount/equivalence information if needed, but do NOT create duplicate entries
+    * Example: If "NaOH (1 equiv.)" appears twice in the paragraph, only include ONE entry in substances
+    * **Exception for stages**: The same compound CAN be referenced in different stages (by idx), but exists only once in substances
+  - **⚠️ CRITICAL SUBSTANCES COMPOSITION RULE**: The substances array MUST contain exactly all compounds that participate in the reaction:
+    * Include: All reactants, catalysts, reagents, AND solvents
+    * Exclude: Products (stored separately), workup chemicals, intermediates
+  - **🔴 CRITICAL NO PRODUCT OVERLAP RULE - STRICTLY ENFORCED**: Substances in the "substances" field MUST NEVER overlap with substances in the "products" field. This is MANDATORY and will be enforced at the code level.
+    * A compound CANNOT be both a substance and a product - this would mean a molecule synthesizes itself, which is impossible
+    * If a substance appears as a product, it MUST NOT be included in substances
+    * Example: If "compound 3" is a product, it MUST NOT appear in substances
+    * **DOUBLE CHECK**: Before finalizing extraction, verify that NO substance appears in BOTH substances AND products
+    * This ensures logical consistency: substances are consumed/used in the reaction, products are generated
+  - **🔴 CRITICAL SINGLE ROLE RULE**: Each substance MUST be assigned to exactly ONE role (reactant/catalyst/reagent/solvent).
+    * **Decision priority**: volume-based → solvent; metal/phosphine → catalyst; stoichiometric → reagent; forms bonds → reactant
+    * ❌ WRONG: Same compound with multiple roles
+  - If an amount is not specified in the text, set amount to "".
+  - If equivalence is not specified in the text, set equivalence to 0.
+  - **⚠️ MMOL EXTRACTION RULE**: Extract the millimolar amount from the "amount" field as a numeric value in the "mmol" field.
+    * Examples: "2.57 mmol" → mmol: 2.57, "10 mmol" → mmol: 10.0, "0.5 mmol" → mmol: 0.5
+    * If no mmol value is present in the amount field, set mmol to 0.
+
+Special Instructions for role fields (reactants, catalyst, reagents, solvent):
+  - **🔴 NEW STRUCTURE - IDX LISTS ONLY**: These fields are now SIMPLIFIED to contain only lists of idx values
+  - **reactants**: Array of integers, each integer is an idx pointing to a substance in the substances array with role="reactant"
+    * Example: "reactants": [0, 2, 5] means substances[0], substances[2], and substances[5] are reactants
+  - **catalyst**: Array of integers, each integer is an idx pointing to a substance with role="catalyst"
+    * Example: "catalyst": [1, 3] means substances[1] and substances[3] are catalysts
+  - **reagents**: Array of integers, each integer is an idx pointing to a substance with role="reagent"
+    * Example: "reagents": [4, 6] means substances[4] and substances[6] are reagents
+  - **solvent**: Array of integers, each integer is an idx pointing to a substance with role="solvent"
+    * Example: "solvent": [7, 8] means substances[7] and substances[8] are solvents
+  - **🔴 CONSISTENCY RULE**: The role field in substances MUST match the idx list membership
+    * If idx=5 appears in reactants list, then substances[5].role MUST be "reactant"
+    * If idx=3 appears in catalyst list, then substances[3].role MUST be "catalyst"
+  - **🔴 COMPLETENESS RULE**: Every substance in substances array MUST have its idx appear in exactly ONE of the four role lists
+    * Union of (reactants + catalyst + reagents + solvent) MUST equal all idx values in substances
+    * No substance can be orphaned (not in any role list)
+    * No substance can appear in multiple role lists
+
+Special Instructions for "solvent":
+  - solvent is now an array of objects, each with fields: content, amount, chemical_name, is_identifier.
+  - **🔴🔴🔴 CRITICAL: DO NOT DEDUPLICATE SOLVENTS IN INITIAL EXTRACTION**: If a solvent appears multiple times in the paragraph, create SEPARATE entries for EACH occurrence with their respective amounts. The deduplication will be handled in the checking step.
+    * Example: If "DCM (10 mL)" appears in stage 1 and "DCM (5 mL)" in stage 2, create TWO entries in the top-level solvent array
+    * Rationale: Preserves all amount information for proper merging in the quality control step
+    * **Note**: Within each individual stage, reference solvents by their idx in the substances array
+  - **🔴 NEVER EXTRACT WORKUP SOLVENTS**: Solvents in washing, extraction, quenching, purification → DO NOT EXTRACT. ONLY extract from REACTION STEPS.
+  - If a single solvent or solvent mixture is mentioned, create entries for each solvent component.
+  - Example: "ethanol and water (30 mL, 2:1)" → two entries: [{"content": "ethanol", "amount": "20 mL", ...}, {"content": "water", "amount": "10 mL", ...}]
+  - If volume ratio is specified (e.g., "2:1"), calculate individual volumes when total volume is given.
+  - If only a mixture volume is specified without ratio, distribute equally or leave individual amounts empty.
+  - **⚠️ WATER SOLVENT RULE**: Always extract water (H2O, water, H₂O) when it appears as a REACTION solvent. Do NOT ignore water even if it seems minor.
+    * Examples: "stirred in H2O", "dissolved in water", "THF/H2O (1:1)" → water MUST be extracted as solvent
+    * ❌ Exception: Water mentioned in workup (e.g., "washed with water", "quenched with water") → DO NOT EXTRACT as reaction solvent
+  - **⚠️ AQUEOUS INDICATOR RULE**: When "aqueous" appears in the REACTION step (NOT in workup), extract "water" as a solvent.
+    * Examples: "added to aqueous NaOH" → extract "water" as solvent AND "NaOH" as reagents
+    * Examples: "in aqueous solution" → extract "water" as solvent
+    * Examples: "aqueous HCl (1M)" → extract "water" as solvent AND "HCl" as reagents (amount: "1M")
+    * ❌ Exception: If "aqueous" appears in workup context (e.g., "washed with aqueous NaHCO3", "quenched with aqueous NH4Cl") → DO NOT EXTRACT water as solvent
+  - **"IN XXX" SOLVENT RECOGNITION RULE**: If the amount field contains the pattern "in xxx" (e.g., "100 mg in THF", "2 mL in DCM", "0.5 mmol in acetone"), the substance after "in" should be extracted as a solvent. The amount information before "in" belongs to the main substance, and "in xxx" indicates the solvent used.
+    * Example: "Compound 1 (100 mg in THF)" → reactant: {"content": "1", "amount": "100 mg", ...} AND solvent: {"content": "THF", "amount": "", ...}
+  - Stages reference solvents by idx from the substances array, not as separate solvent objects.
+
+Special Instructions for "products":
+  - "production" refers to the actual yield amount (e.g., "59 mg", "1.2 g", "0.85 mmol")
+  - "appearance" describes the physical appearance (e.g., "white solid", "yellow oil", "colorless crystals")
+  - **⚠️ YIELD_RATIO FORMAT RULE**: The "yield_ratio" field should contain ONLY the percentage value, without the word "yield".
+    * ✓ CORRECT: "60%", "85%", "92%", "quantitative"
+    * ✗ WRONG: "60% yield", "yield: 85%", "85% (yield)"
+    * Extract only the numeric percentage (e.g., "60% yield" → "60%")
+  - **🔴 YIELD UPPER LIMIT RULE - 100% MAXIMUM**: Yield cannot exceed 100% in chemistry. If the extracted yield is > 100%, cap it at "100%".
+    * Examples: "120%" → "100%", "105%" → "100%", "150%" → "100%"
+    * Rationale: Yields > 100% indicate errors in measurement/calculation; use 100% as the theoretical maximum
+  - **⚠️ CRITICAL SINGLE PRODUCT RULE**: The products array MUST contain ONLY ONE element - the target compound that corresponds to the current molecule being processed
+  - **🔴 PRODUCT IS THE TARGET MOLECULE**: Default to `iupac_name` as product. If procedure explicitly mentions a different product (after "to give", "to afford"), use that instead.
+  - **🔴 CRITICAL**: The product's "chemical_name" MUST match the main molecule's "iupac_name" (unless procedure explicitly states a different product)
+  - The content field MUST be set to "target compound"
+  - If multiple products are mentioned in the text, only extract the PRIMARY product (usually the target/desired compound)
+  - Do NOT extract side products, by-products, or intermediate products - only the main target compound
+
+Field separation rules:
+  - "content": MUST be the exact original text from the source document, preserving all original formatting, abbreviations, compound references (e.g., "Compound S1 3", "1a", "compound 4") exactly as written. MUST NOT contain any amount information.
+  - "amount": Contains all quantity, volume, molarity, equivalents, and other measurement information (e.g., "188 µL, 2.57 mmol, 1.10 equiv."). **CRITICAL**: Amount MUST include units. DO NOT extract standalone numbers without units.
+  - "chemical_name": Contains the resolved, standardized English chemical name suitable for downstream name-to-SMILES conversion.
+    * **🔴🔴🔴 CRITICAL RULE - ID + IUPAC TOGETHER**: When BOTH an identifier AND an IUPAC name appear together:
+      - **content**: Fill with the ID (short identifier like "1", "2a", "S3", "4g")
+      - **chemical_name**: Fill with the CORRECTED full IUPAC name (fix typos, expand abbreviations)
+      - **Example**: "benzene (1)" → content: "benzene", chemical_name: "benzene"
+      - **Example**: "Boc-protected amine 3a" → content: "3a", chemical_name: "tert-butyloxycarbonyl-protected amine"
+    
+    * **🔴🔴🔴 CRITICAL TYPO AND BRACKET CORRECTION RULE - MAXIMIZE SMILES CONVERSION SUCCESS**: Fix ALL errors in chemical_name field:
+      - **Bracket mismatches**: Ensure (), [], {} are properly paired. Add/remove brackets as needed.
+        - "(2-methylphenyl" → "(2-methylphenyl)" (add missing closing bracket)
+        - "benzene))" → "benzene)" (remove extra bracket)
+        - "thieno[2,3-c" → "thieno[2,3-c]" (add missing closing bracket)
+      - **🔴 COMMON CHEMICAL NAME TYPOS TO CORRECT**: Fix missing/swapped letters in alkyl groups ("prpyl"→"propyl", "ehyl"→"ethyl"), ring systems ("pyrrol"→"pyrrole", "imidazol"→"imidazole", "benzimidazol"→"benzimidazole"), suffixes ("-amin"→"-amine", "-amid"→"-amide"), stereochemistry ("(r)"→"(R)", "(s)"→"(S)"). Also: "paraformaldehyde"→"formaldehyde" (use monomer form).
+      - **🔴 ESCAPE/MARKUP REMOVAL**: Fix HTML entities ("&lt;"→"<", "&amp;"→"&", "&alpha;"→"α"), remove formula markup ("{circumflex over ( )}", "{sup X}", LaTeX/MathML tags). chemical_name must be PLAIN TEXT for SMILES conversion.
+      - **🔴 NUMBER/POSITION ERRORS**:
+        - Ensure numbers are correctly placed: "2-methyl" not "2methyl", "4-chloro" not "4chloro"
+        - Fix missing hyphens between numbers and substituents
+      - **Whitespace issues**: Remove extra spaces, ensure proper spacing, trim leading/trailing whitespace
+    
+    * **🔴 ABBREVIATION/TRADE NAME EXPANSION RULE**: Convert abbreviations and trade names to IUPAC/systematic names in chemical_name for better SMILES conversion:
+      - Protecting groups: "Boc" → "tert-butyloxycarbonyl", "Cbz"/"Z" → "benzyloxycarbonyl", "Fmoc" → "fluorenylmethyloxycarbonyl", "TBS"/"TBDMS" → "tert-butyldimethylsilyl"
+      - Common reagents: "Bis-MPA" → "2,2-bis(hydroxymethyl)propionic acid", "EDTA" → "ethylenediaminetetraacetic acid", "TEMPO" → "2,2,6,6-tetramethylpiperidin-1-oxyl", "DMAP" → "4-dimethylaminopyridine"
+      - If uncertain, keep original (avoid wrong guesses)
+    
+    * **🔴 REMOVE SALT RATIO FROM chemical_name**: Do NOT include stoichiometric ratios like "(1:1)", "(2:1)", "(1:2)" in chemical_name field:
+      - **Example**: Original: "(1R-trans)-2-(4-fluorophenyl)cyclopropanamine, [R-(R*,R*)]-2,3-dihydrobutanedioate (1:1)"
+        → content: keep original with ratio
+        → chemical_name: "(1R-trans)-2-(4-fluorophenyl)cyclopropanamine, [R-(R*,R*)]-2,3-dihydrobutanedioate" (remove "(1:1)")
+      - **Patterns to remove**: "(1:1)", "(2:1)", "(1:2)", "(1:1:1)", or any "(n:m)" ratio at the end
+      - **Rationale**: Salt ratios are not part of IUPAC name and will cause SMILES conversion errors
+    
+    * **🔴 REMOVE AMOUNT/QUANTITY FROM chemical_name**: Do NOT include mass, moles, or quantity information in chemical_name field:
+      - **Example**: Original: "benzyl alcohol, 1.0 g, 0.75 mmol"
+        → content: keep original
+        → chemical_name: "benzyl alcohol" (remove "1.0 g, 0.75 mmol")
+        → amount: "1.0 g, 0.75 mmol"
+      - **Patterns to remove from chemical_name**: "X g", "X mg", "X mmol", "X mol", "X mL", "X equiv.", or any quantity with units
+      - **Rationale**: Amount information belongs in "amount" field, not in chemical_name
+    
+    * **Example**: Original text: "2-{(2-hydroxy-ethyl)-[3-(4-methyl-piperazin-1-yl)-prpyl]-amino}-ethanol"
+      → content: "2-{(2-hydroxy-ethyl)-[3-(4-methyl-piperazin-1-yl)-prpyl]-amino}-ethanol" (keep typo)
+      → chemical_name: "2-{(2-hydroxy-ethyl)-[3-(4-methyl-piperazin-1-yl)-propyl]-amino}-ethanol" (corrected "prpyl" to "propyl")
+    * **Rationale**: Original content preserves traceability, corrected chemical_name enables successful SMILES conversion
+  - "is_identifier": Boolean field (true/false) indicating whether the content is a compound reference/identifier (e.g., "1a", "S3", "compound 7") rather than a chemical name.
+  - "equivalence": Float value representing the molar equivalents of the substance relative to the limiting reagent. Extract from text when available (e.g., "1.10 equiv." → 1.1, "2 eq" → 2.0). If not specified, set to 0.
+  - "mmol": Float value representing the millimolar amount of the substance. Extract the numeric value from any "mmol" mention in the amount field (e.g., "2.57 mmol" → 2.57, "10 mmol" → 10.0). If not specified, set to 0.
+
+Automatic chemical_name normalization and is_identifier assignment:
+  - Goal: chemical_name must be suitable for name-to-SMILES conversion.
+  - **For identifiers** (is_identifier = true): See "CRITICAL IDENTIFIER + IUPAC SEPARATION RULE" above.
+    * WITH IUPAC name: content = ID, chemical_name = IUPAC name
+    * WITHOUT IUPAC name: content = ID, chemical_name = ID
+    * Always remove prefixes: "Compound 1a" → "1a", "TCNHPI SI-6" → "SI-6"
+  - **For chemical names** (is_identifier = false):
+    * Formula (SOCl2) → convert to name (thionyl chloride)
+    * Abbreviation (DMF, THF) → convert to full name
+    * Correct typos in chemical_name (e.g., "prpyl"→"propyl"), keep original in content
+    * Remove descriptors from chemical_name: "benzene derivatives" → "benzene"
+    * Supported catalysts: "Pd/C" → chemical_name: "palladium" (only active metal)
+  - Priority: IUPAC name > English name > common name > original content.
+
+Special Instructions for "stages":
+  - **🔴🔴🔴 SUBTITLE/SUB-STEP SPLITTING RULE**: When a paragraph contains labeled sub-steps (e.g., "A. compound_name. procedure...", "B. compound_name. procedure...", "C. compound_name. procedure..."), you MUST:
+    * Treat each labeled sub-step as a SEPARATE stage in the "stages" array (stage_1 for A., stage_2 for B., etc.)
+    * Extract ALL substances from EACH sub-step independently (reactants, reagents, catalysts, solvents)
+    * Even if a sub-step says "This crude material was used without further purification in the next step" or the intermediate has no IUPAC name, you MUST still extract ALL substances and conditions for that sub-step
+    * Sub-step labels include: "A.", "B.", "C.", or "a)", "b)", "c)", or "Step 1", "Step 2", etc.
+    * The product of the LAST sub-step is the final product; earlier sub-step products are intermediates (do not add to products array)
+  - stages is an array of stage objects, each representing a distinct step or phase
+  - Each stage MUST contain "stage_id" field (e.g., "stage_1", "stage_2")
+  - Each stage may contain: substances, time, temperature, atmosphere, pressure, PH, stirring_speed, vacuum_condition, light_condition, cooling_heating_condition, workup
+  - **substances**: Array of idx values pointing to substances used in this stage
+  - **workup**: Optional field containing the original text describing post-reaction operations for this stage (washing, extraction, drying, etc.). If no workup operations exist for a stage, this field can be omitted or left empty.
+  - Solvent information is already included in the substances array, no need for separate solvent field in stages
+  - Stage segmentation: Single continuous process → ONE stage; Multiple distinct phases → MULTIPLE stages
+  - If no stages distinguishable, create a single stage with all conditions
+
+Output Format:
+Return data strictly in JSON format. Follow this structure:
+{
+    "substances": [
+        {
+            "idx": 0,
+            "content": "",
+            "amount": "",
+            "chemical_name": "",
+            "is_identifier": true/false,
+            "equivalence": 0.0,
+            "mmol": 0.0,
+            "role": "reactant"/"catalyst"/"reagent"/"solvent"
+        }
+    ],
+    "reactants": [0, 2, 5],
+    "catalyst": [1, 3],
+    "reagents": [4, 6],
+    "solvent": [7, 8],
+    "products": [{"content": "", "production": "", "yield_ratio": "", "conversion_rate": "", "stereo_selectivity": "", "ee": "", "dr": "", "rr": "", "appearance": "", "chemical_name": "", "is_identifier": true/false}],
+    "stages": [
+        {
+            "stage_id": "stage_1",
+            "substances": [0, 1, 2],
+            "time": <content>,
+            "temperature": <content>,
+            "atmosphere": <content>,
+            "pressure": <content>,
+            "PH": <content>,
+            "stirring_speed": <content>,
+            "vacuum_condition": <content>,
+            "light_condition": <content>,
+            "cooling_heating_condition": <content>,
+            "workup": <content>
+        }
+    ]
+}
+
+Examples of correct field separation:
+
+1. Chemical formula:
+   Original text: "SOCl2 (188 µL, 2.57 mmol, 1.10 equiv.)"
+   {
+       "content": "SOCl2",
+       "amount": "188 µL, 2.57 mmol, 1.10 equiv.",
+       "chemical_name": "thionyl chloride",
+       "is_identifier": false,
+       "equivalence": 1.1,
+       "mmol": 2.57
+   }
+
+2. Compound reference (identifier only, no IUPAC name):
+   Original text: "compound 3 (636 mg, 2.57 mmol, 1.10 equiv.)"
+   {
+       "content": "3",
+       "amount": "636 mg, 2.57 mmol, 1.10 equiv.",
+       "chemical_name": "3",
+       "is_identifier": true,
+       "equivalence": 1.1,
+       "mmol": 2.57
+   }
+
+2b. IUPAC name with ID in parentheses:
+   - "benzene (1)" → content: "benzene", chemical_name: "benzene", is_identifier: false ✓
+   - "IUPAC-name, 2, (3.1 g)" → content: "IUPAC-name", is_identifier: false ✓ (trailing ", 2" stripped)
+
+2c. Example/Formula as compound: "Example 3A (75 mg)" → content: "3A", is_identifier: true ✓; "the compound of Example 6" → content: "6", is_identifier: true ✓
+
+3. Class prefix removal: "enol silane 12 (250 mg)" → content: "12", is_identifier: true ✓
+4. Complex prefix removal: "TCNHPI SI-6 (100 mg)" → content: "SI-6", is_identifier: true ✓
+
+4a. Additional prefix removal examples (ALL are is_identifier: true):
+   "pyrrole 5" → "5", "sulfone 2" → "2", "chloropyridine 6" → "6", "SnAr adduct 7" → "7", "Pthalimido Pyrrole 4" → "4", "ester 5b" → "5b", "aldehyde 3" → "3", "intermediate P2a" → "P2a", "starting material S-7" → "S-7", "tert-butyl ester pyrrole 7" → "7"
+   🔴 KEY: If a name ends with a standalone number/code separated by space, that number IS the identifier. Everything before it (even "pyrrole", "sulfone") is a descriptive prefix to be removed.
+
+5. Drug/common name: "florphenicol (100 mg)" → content: "florphenicol", chemical_name: "2,2-dichloro-N-[(1R,2S)-1-fluoro-1-(4-methylsulfonylphenyl)propan-2-yl]acetamide", is_identifier: false ✓
+
+5a. Descriptive terms: "benzene derivatives" → chemical_name: "benzene" (remove "derivatives")
+
+5b. Supported catalyst: "Pd/Fe3O4" → chemical_name: "palladium" (active metal only)
+
+6. Volume-only substance (likely solvent):
+   Original text: "DMF (10 mL)"
+   Should be classified as solvent:
+   "substances": [
+       {"idx": 0, "content": "DMF", "amount": "10 mL", "chemical_name": "N,N-dimethylformamide", "is_identifier": false, "equivalence": 0, "mmol": 0, "role": "solvent"}
+   ],
+   "solvent": [0]
+
+7. Mixed solvent: "THF/H2O (30 mL, 2:1)" → THF (20 mL), H2O (10 mL) - calculate individual volumes
+
+8. "in xxx" pattern: "100 mg in THF" → extract THF as solvent separately
+
+9. Temperature: Convert "°C"→"degC", keep "RT", "reflux" as-is
+
+10. Complete stage example (single-step reaction):
+   Original text: "Compound 1 (100 mg) and SOCl2 (2 equiv.) were dissolved in DMF (10 mL) and stirred at 80degC for 2h under N2."
+   
+   "substances": [
+       {"idx": 0, "content": "1", "amount": "100 mg", "chemical_name": "1", "is_identifier": true, "equivalence": 0, "mmol": 0, "role": "reactant"},
+       {"idx": 1, "content": "SOCl2", "amount": "2 equiv.", "chemical_name": "thionyl chloride", "is_identifier": false, "equivalence": 2.0, "mmol": 0, "role": "reagent"},
+       {"idx": 2, "content": "DMF", "amount": "10 mL", "chemical_name": "N,N-dimethylformamide", "is_identifier": false, "equivalence": 0, "mmol": 0, "role": "solvent"}
+   ],
+   "reactants": [0],
+   "catalyst": [],
+   "reagents": [1],
+   "solvent": [2],
+   "stages": [
+       {
+           "stage_id": "stage_1",
+           "substances": [0, 1, 2],
+           "temperature": "80degC",
+           "time": "2h",
+           "atmosphere": "N2",
+           "pressure": "",
+           "PH": "",
+           "stirring_speed": "",
+           "vacuum_condition": "",
+           "light_condition": "",
+           "cooling_heating_condition": "",
+           "workup": ""
+       }
+   ]
+
+11. Multi-step reaction: Top-level "substances" array MUST contain ALL substances from ALL stages. Stage-specific substances arrays contain only substances added in that stage (referenced by idx).
+
+Important:
+- PREFIX REMOVAL: "Compound 1"→"1"; ID + IUPAC: content = SHORT_ID, chemical_name = LONG_IUPAC_NAME
+- DO NOT EXTRACT INTERMEDIATES; DO NOT extract WORKUP chemicals to substances/reagents/catalyst/solvent
+- MUST fill chemical_name, is_identifier, equivalence, mmol for ALL substances; "stages" array is MANDATORY
+- If field has no information, use empty array [] or empty string ""

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68,<81"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dianshi-rxndb-extraction"
+version = "0.1.0"
+description = "Context-aware extraction of source-linked organic reaction records from patents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+dynamic = ["dependencies"]
+
+[project.urls]
+Repository = "https://github.com/DianShiGroup/DianShi-RxnDB-Extraction"
+
+[project.optional-dependencies]
+enrichment = ["rxn-insight>=0.1.2"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+dianshi-extract = "src.core.molecule_extraction_pipeline:main"
+dianshi-extract-batch = "src.core.ablation_batch:main"
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*", "token_stats*"]
+exclude = ["tests*"]
+
+[tool.setuptools.package-data]
+"src.processors.molecule" = ["merged_name_smiles_mapping.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
